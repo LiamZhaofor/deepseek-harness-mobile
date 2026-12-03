@@ -46,6 +46,12 @@ data class HostConfig(
     val relayDeviceId: String? = null,
     /** Epoch millis the device token expires, as the relay reported it at pairing. */
     val relayTokenExpiresAt: Long = 0L,
+    /**
+     * Reached through a Cloudflare Tunnel behind Cloudflare Access, from the connect screen's
+     * Cloudflare tab. Only sorts the record into that tab: the Access credential itself is kept by
+     * hostname in the app's encrypted store, and is sent whichever tab connected.
+     */
+    val cloudflareAccess: Boolean = false,
 ) {
     /** Endpoint identity and display form, including TLS and the reverse-proxy root. */
     val authority: String get() = endpointKey(host, port, useTls, basePath)
@@ -110,7 +116,7 @@ data class DiscoveredHost(
     val trusted: Boolean get() = description != null
 }
 
-/** The three ways the app can reach a harness. Persisted as [AppSettings.connectMode]. */
+/** The ways the app can reach a harness. Persisted as [AppSettings.connectMode]. */
 object ConnectMode {
     /**
      * A harness on this very device — in Termux, or forwarded here with `adb reverse` — reached
@@ -125,10 +131,18 @@ object ConnectMode {
     /** Through a `dsh-relay`, holding a device token and pinning the relay's key. */
     const val RELAY: String = "relay"
 
+    /**
+     * A harness on a public server, published with a Cloudflare Tunnel and guarded by Cloudflare
+     * Access: HTTPS to a hostname, with an Access credential (a sign-in or a service token) on every
+     * request, then the harness's own launch-token sign-in as on a local network.
+     */
+    const val CLOUDFLARE: String = "cloudflare"
+
     /** Read a stored value back, falling back to [LAN] for anything unrecognised. */
     fun of(value: String?): String = when (value) {
         RELAY -> RELAY
         LOOPBACK -> LOOPBACK
+        CLOUDFLARE -> CLOUDFLARE
         else -> LAN
     }
 }
@@ -137,13 +151,15 @@ object ConnectMode {
  * Whether this endpoint is one that [mode] reaches.
  *
  * The one predicate behind every per-mode list and every per-mode auto-connect. A relay belongs to
- * relay mode whatever address it has; a loopback record belongs to "this phone"; everything else
- * is a harness on the local network. Nothing crosses: a loopback host listed under local network
- * would be offered a subnet check it can never pass, and a LAN host under "this phone" would make
- * that mode's one promise — nothing leaves the device — untrue.
+ * relay mode whatever address it has; a loopback record belongs to "this phone"; one connected from
+ * the Cloudflare tab belongs there; everything else is a harness on the local network. Nothing
+ * crosses: a loopback host listed under local network would be offered a subnet check it can never
+ * pass, and a LAN host under "this phone" would make that mode's one promise — nothing leaves the
+ * device — untrue.
  */
 fun HostConfig.belongsTo(mode: String): Boolean = when (mode) {
     ConnectMode.RELAY -> isRelay
     ConnectMode.LOOPBACK -> isLoopback && !isRelay
-    else -> !isRelay && !isLoopback
+    ConnectMode.CLOUDFLARE -> cloudflareAccess && !isRelay && !isLoopback
+    else -> !isRelay && !isLoopback && !cloudflareAccess
 }

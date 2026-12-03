@@ -293,6 +293,11 @@
     <string name="connect_auto_title">Conexión automática</string>
     <string name="connect_button">Conectar</string>
     <string name="connect_checking">Comprobando…</string>
+    <string name="connect_cloudflare_host_explainer">El nombre de host público en el que el túnel sirve el harness. HTTPS en el puerto 443 salvo que añadas otro puerto.</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">Nombre de host del túnel</string>
+    <string name="connect_cloudflare_host_title">Nombre de host del túnel</string>
+    <string name="connect_cloudflare_notice">HTTPS a través de un Cloudflare Tunnel. Cloudflare Access comprueba quién eres antes de que el harness vea una petición.</string>
     <string name="connect_connecting_to">Conectando con %1$s</string>
     <string name="connect_discovered_hint">Todavía no se ha encontrado ningún harness. Comprueba que esté en ejecución y que el teléfono esté en la misma red Wi-Fi.</string>
     <string name="connect_fail_certificate">%1$s presentó una clave distinta de la que se guardó al emparejar este dispositivo. Puede pasar si un relay regenera su certificado tras cambiar de red, pero también si otro equipo responde en esa dirección. Vuelve a emparejar solo si lo esperabas.</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">Acciones del harness</string>
     <string name="connect_harness_home">Inicio %1$s</string>
     <string name="connect_hero_subtitle">Refleja el harness que se ejecuta en tu ordenador.</string>
+    <string name="connect_hero_subtitle_cloudflare">Accede a un harness publicado con un Cloudflare Tunnel.</string>
     <string name="connect_hero_subtitle_phone">Usa el harness que se ejecuta en este teléfono.</string>
     <string name="connect_hero_subtitle_relay">Llega al harness de tu ordenador desde cualquier sitio.</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">Reconectando</string>
     <string name="connect_manual_paste_hint">Pega el enlace que imprime dsh web, con el token incluido, y también iniciarás sesión.</string>
     <string name="connect_manual_title">Conectar manualmente</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">Red local</string>
     <string name="connect_mode_loopback">Este teléfono</string>
     <string name="connect_mode_relay">Relay</string>

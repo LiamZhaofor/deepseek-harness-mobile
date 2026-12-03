@@ -293,6 +293,11 @@
     <string name="connect_auto_title">Автоподключение</string>
     <string name="connect_button">Подключиться</string>
     <string name="connect_checking">Проверка…</string>
+    <string name="connect_cloudflare_host_explainer">Публичное имя хоста, по которому туннель отдаёт harness. HTTPS на порту 443, если вы не укажете другой порт.</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">Имя хоста туннеля</string>
+    <string name="connect_cloudflare_host_title">Имя хоста туннеля</string>
+    <string name="connect_cloudflare_notice">HTTPS через Cloudflare Tunnel. Cloudflare Access проверяет, кто вы, прежде чем запрос попадёт к harness.</string>
     <string name="connect_connecting_to">Подключение к %1$s</string>
     <string name="connect_discovered_hint">Пока не найдено ни одного harness. Проверьте, что harness запущен, а телефон подключён к той же сети Wi-Fi.</string>
     <string name="connect_fail_certificate">%1$s предъявил ключ, который не совпадает с сохранённым при сопряжении. Так бывает, когда реле выпускает новый сертификат после смены сети. Но со стороны это неотличимо от случая, когда по этому адресу отвечает что-то другое. Сопрягайтесь заново, только если вы этого ожидали.</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">Действия с harness</string>
     <string name="connect_harness_home">Домашний каталог %1$s</string>
     <string name="connect_hero_subtitle">Следите за harness, который работает на вашем компьютере.</string>
+    <string name="connect_hero_subtitle_cloudflare">Подключайтесь к harness, опубликованному через Cloudflare Tunnel.</string>
     <string name="connect_hero_subtitle_phone">Используйте harness, работающий на этом телефоне.</string>
     <string name="connect_hero_subtitle_relay">Подключайтесь к harness на компьютере откуда угодно.</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">Переподключение</string>
     <string name="connect_manual_paste_hint">Вставьте ссылку, которую показывает dsh web, вместе с токеном, и вход выполнится сразу.</string>
     <string name="connect_manual_title">Подключиться вручную</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">Локальная сеть</string>
     <string name="connect_mode_loopback">Этот телефон</string>
     <string name="connect_mode_relay">Реле</string>

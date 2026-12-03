@@ -293,6 +293,11 @@
     <string name="connect_auto_title">Auto-connect</string>
     <string name="connect_button">Connect</string>
     <string name="connect_checking">Checking…</string>
+    <string name="connect_cloudflare_host_explainer">The public hostname the tunnel serves the harness on. HTTPS on port 443 unless you add another port.</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">Tunnel hostname</string>
+    <string name="connect_cloudflare_host_title">Tunnel hostname</string>
+    <string name="connect_cloudflare_notice">HTTPS through a Cloudflare Tunnel. Cloudflare Access checks who you are before the harness sees a request.</string>
     <string name="connect_connecting_to">Connecting to %1$s</string>
     <string name="connect_discovered_hint">No harnesses found yet. Check that the harness is running and your phone is on the same Wi-Fi.</string>
     <string name="connect_fail_certificate">%1$s showed a different key from the one saved when this device paired. This happens when a relay makes a new certificate after moving networks, but it looks the same as something else answering at that address. Pair again only if you expected this.</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">Harness actions</string>
     <string name="connect_harness_home">Home %1$s</string>
     <string name="connect_hero_subtitle">Mirror the harness running on your computer.</string>
+    <string name="connect_hero_subtitle_cloudflare">Reach a harness published through a Cloudflare Tunnel.</string>
     <string name="connect_hero_subtitle_phone">Use the harness running on this phone.</string>
     <string name="connect_hero_subtitle_relay">Reach the harness on your computer from anywhere.</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">Reconnecting</string>
     <string name="connect_manual_paste_hint">Paste the link dsh web prints, token included, and you'll be signed in too.</string>
     <string name="connect_manual_title">Connect manually</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">Local network</string>
     <string name="connect_mode_loopback">This phone</string>
     <string name="connect_mode_relay">Relay</string>

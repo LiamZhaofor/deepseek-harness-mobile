@@ -293,6 +293,11 @@
     <string name="connect_auto_title">เชื่อมต่ออัตโนมัติ</string>
     <string name="connect_button">เชื่อมต่อ</string>
     <string name="connect_checking">กำลังตรวจสอบ…</string>
+    <string name="connect_cloudflare_host_explainer">ชื่อโฮสต์สาธารณะที่ทันเนลเปิดให้เข้าถึง harness ใช้ HTTPS พอร์ต 443 เว้นแต่คุณจะระบุพอร์ตอื่น</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">ชื่อโฮสต์ของทันเนล</string>
+    <string name="connect_cloudflare_host_title">ชื่อโฮสต์ของทันเนล</string>
+    <string name="connect_cloudflare_notice">HTTPS ผ่าน Cloudflare Tunnel โดย Cloudflare Access จะยืนยันตัวตนของคุณก่อนที่คำขอจะไปถึง harness</string>
     <string name="connect_connecting_to">กำลังเชื่อมต่อกับ %1$s</string>
     <string name="connect_discovered_hint">ยังไม่พบ harness ตรวจดูว่า harness เปิดอยู่ และโทรศัพท์ใช้ Wi-Fi เดียวกัน</string>
     <string name="connect_fail_certificate">%1$s แสดงกุญแจที่ต่างจากที่บันทึกไว้ตอนจับคู่อุปกรณ์นี้ กรณีนี้เกิดขึ้นได้เมื่อรีเลย์สร้างใบรับรองใหม่หลังย้ายเครือข่าย แต่ก็ดูเหมือนกันทุกอย่างกับกรณีที่มีเครื่องอื่นมาตอบแทนที่ที่อยู่นั้น จับคู่ใหม่เฉพาะเมื่อคุณคาดไว้อยู่แล้วว่าจะเป็นแบบนี้</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">ตัวเลือกของ harness</string>
     <string name="connect_harness_home">โฮม %1$s</string>
     <string name="connect_hero_subtitle">แสดง harness ของคอมพิวเตอร์คุณบนมือถือ</string>
+    <string name="connect_hero_subtitle_cloudflare">เข้าถึง harness ที่เผยแพร่ผ่าน Cloudflare Tunnel</string>
     <string name="connect_hero_subtitle_phone">ใช้ harness ที่ทำงานอยู่บนโทรศัพท์เครื่องนี้</string>
     <string name="connect_hero_subtitle_relay">เข้าถึง harness บนคอมพิวเตอร์ของคุณได้จากทุกที่</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">กำลังเชื่อมต่อใหม่</string>
     <string name="connect_manual_paste_hint">วางลิงก์ที่ dsh web แสดง (รวมโทเคนด้วย) ก็จะลงชื่อเข้าใช้ให้ด้วย</string>
     <string name="connect_manual_title">เชื่อมต่อเอง</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">เครือข่ายภายใน</string>
     <string name="connect_mode_loopback">เครื่องนี้</string>
     <string name="connect_mode_relay">รีเลย์</string>

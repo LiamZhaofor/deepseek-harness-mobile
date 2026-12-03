@@ -23,7 +23,7 @@
     <string name="cf_access_field_client_secret">Client Secret</string>
     <string name="cf_access_service_token_incomplete">服务令牌需要同时填写 Client ID 和 Client Secret。</string>
     <string name="cf_access_section_app_token">或者登录</string>
-    <string name="cf_access_app_token_hint">“保存并登录”会在应用内打开身份提供商的登录页。也可以粘贴 cloudflared access token -app=https://你的主机名 输出的令牌。两种方式的有效期都等于该应用的会话时长。</string>
+    <string name="cf_access_app_token_hint">“保存并登录”会在手机的浏览器中打开登录页，Google 等任何身份提供商都能使用。也可以粘贴 cloudflared access token -app=https://你的主机名 输出的令牌。两种方式的有效期都等于该应用的会话时长。</string>
     <string name="cf_access_field_app_token">应用令牌</string>
     <string name="cf_access_show">显示</string>
     <string name="cf_access_hide">隐藏</string>
@@ -34,10 +34,20 @@
     <string name="cf_access_saved">已保存</string>
     <string name="cf_access_removed">已移除</string>
     <string name="cf_access_signed_in">已登录 %1$s</string>
-    <string name="cf_access_signin_title">登录 Cloudflare Access</string>
-    <string name="cf_access_signin_hint">出现 harness 页面后，应用会保存登录状态并关闭此页。部分身份提供商（例如 Google）不允许在应用内登录，这种情况请改用服务令牌或一次性 PIN 登录方式。</string>
     <string name="cf_access_remove_confirm_title">移除 %1$s？</string>
     <string name="cf_access_remove_confirm_body">应用将不再向该主机名发送 Cloudflare Access 凭据。</string>
     <string name="cf_access_help_title">如何连接</string>
-    <string name="cf_access_help_body">保存后照常连接：选择“局域网”，输入 https://你的主机名。harness 自身也需要信任该公网主机名（trusted-host 设置）。之后和局域网连接一样，首次会要求输入启动令牌：粘贴 harness 打印的链接，或只粘贴其中的令牌即可。</string>
+    <string name="cf_access_help_body">保存后在连接页选择“Cloudflare”标签，输入主机名并点“连接”。harness 自身也需要信任该公网主机名（trusted-host 设置）。之后和局域网连接一样，首次会要求输入启动令牌：粘贴 harness 打印的链接，或只粘贴其中的令牌即可。</string>
+    <string name="cf_access_sign_in_browser">浏览器登录</string>
+    <string name="cf_access_browser_starting">正在查找 %1$s 的 Access 应用…</string>
+    <string name="cf_access_browser_waiting">请在浏览器中完成登录，然后回到应用，登录状态会自动取得。</string>
+    <string name="cf_access_browser_reopen">重新打开浏览器</string>
+    <string name="cf_access_browser_no_browser">手机上没有可以打开登录页的浏览器。</string>
+    <string name="cf_access_browser_failed_not_access">%1$s 没有以 Cloudflare Access 应用的方式响应，请检查主机名。</string>
+    <string name="cf_access_browser_failed_unreachable">无法连接 %1$s 或 Cloudflare，请检查网络后重试。</string>
+    <string name="cf_access_browser_failed_timeout">登录未在限定时间内完成。</string>
+    <string name="cf_access_browser_failed_rejected">Cloudflare 没有向本机返回登录凭据，请重试。</string>
+    <string name="cf_access_connect_enter_host">先在上方输入主机名，再登录。</string>
+    <string name="cf_access_connect_status_none">此主机名还没有 Access 凭据。可用浏览器登录，或添加服务令牌。</string>
+    <string name="cf_access_connect_service_token">服务令牌</string>
 </resources>

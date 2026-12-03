@@ -293,6 +293,11 @@
     <string name="connect_auto_title">Connexion automatique</string>
     <string name="connect_button">Se connecter</string>
     <string name="connect_checking">Vérification…</string>
+    <string name="connect_cloudflare_host_explainer">Le nom d'hôte public sur lequel le tunnel sert le harness. HTTPS sur le port 443, sauf si vous ajoutez un autre port.</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">Nom d'hôte du tunnel</string>
+    <string name="connect_cloudflare_host_title">Nom d'hôte du tunnel</string>
+    <string name="connect_cloudflare_notice">HTTPS via un Cloudflare Tunnel. Cloudflare Access vérifie votre identité avant que le harness ne reçoive une requête.</string>
     <string name="connect_connecting_to">Connexion à %1$s</string>
     <string name="connect_discovered_hint">Aucun harness trouvé pour le moment. Vérifiez que le harness est lancé et que votre téléphone est sur le même Wi-Fi.</string>
     <string name="connect_fail_certificate">%1$s a présenté une clé différente de celle enregistrée lors de l'appairage. Cela arrive quand un relais régénère son certificat après un changement de réseau, mais on ne peut pas le distinguer d'un autre appareil qui répondrait à cette adresse. N'appairez de nouveau que si vous vous y attendiez.</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">Actions du harness</string>
     <string name="connect_harness_home">Dossier personnel %1$s</string>
     <string name="connect_hero_subtitle">Reflétez le harness qui tourne sur votre ordinateur.</string>
+    <string name="connect_hero_subtitle_cloudflare">Accédez à un harness publié via un Cloudflare Tunnel.</string>
     <string name="connect_hero_subtitle_phone">Utilisez le harness qui tourne sur ce téléphone.</string>
     <string name="connect_hero_subtitle_relay">Accédez au harness de votre ordinateur où que vous soyez.</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">Reconnexion</string>
     <string name="connect_manual_paste_hint">Collez le lien affiché par dsh web, jeton compris, et vous serez aussi connecté.</string>
     <string name="connect_manual_title">Connexion manuelle</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">Réseau local</string>
     <string name="connect_mode_loopback">Ce téléphone</string>
     <string name="connect_mode_relay">Relais</string>

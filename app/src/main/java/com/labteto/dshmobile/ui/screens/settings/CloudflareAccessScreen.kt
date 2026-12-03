@@ -1,9 +1,9 @@
 package com.labteto.dshmobile.ui.screens.settings
 
-import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.webkit.CookieManager
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -32,24 +31,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.connection.CloudflareAccess
+import com.labteto.dshmobile.connection.CloudflareAccessBrowserLogin
 import com.labteto.dshmobile.connection.CloudflareAccessCredential
 import com.labteto.dshmobile.connection.CloudflareAccessStore
 import com.labteto.dshmobile.connection.HostsStore
@@ -58,8 +58,6 @@ import com.labteto.dshmobile.ui.components.DsButtonSize
 import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.DsCard
 import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsFullScreenDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsTextField
 import com.labteto.dshmobile.ui.components.DsToastHost
 import com.labteto.dshmobile.ui.components.SectionHeader
@@ -77,24 +75,131 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.DateFormat
 import java.util.Date
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** One saved hostname, as the page lists it. */
 data class CloudflareAccessEntry(val host: String, val credential: CloudflareAccessCredential)
 
+/** Where a sign-in in the phone's own browser stands. One at a time, for one hostname. */
+sealed interface BrowserSignIn {
+    val host: String
+
+    /** Asking the hostname which Access application guards it. */
+    data class Starting(override val host: String) : BrowserSignIn
+
+    /** The browser is open on [url]; Cloudflare hands the token over once the user is through. */
+    data class Waiting(override val host: String, val url: String) : BrowserSignIn
+
+    data class Failed(override val host: String, val problem: BrowserSignInProblem) : BrowserSignIn
+
+    /** The token is saved. The screen says so once, then dismisses it. */
+    data class Done(override val host: String) : BrowserSignIn
+}
+
+enum class BrowserSignInProblem { NotBehindAccess, Unreachable, TimedOut, Rejected, NoBrowser }
+
 @HiltViewModel
 class CloudflareAccessViewModel @Inject constructor(
     private val store: CloudflareAccessStore,
     hostsStore: HostsStore,
+    private val login: CloudflareAccessBrowserLogin,
 ) : ViewModel() {
     val entries: StateFlow<List<CloudflareAccessEntry>> = store.entries
         .map { saved -> saved.entries.sortedBy { it.key }.map { CloudflareAccessEntry(it.key, it.value) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Every saved rule, so a hostname can be looked up the way requests are, wildcards included. */
+    val rules: StateFlow<Map<String, CloudflareAccessCredential>> = store.entries
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private val signIn = MutableStateFlow<BrowserSignIn?>(null)
+    val browserSignIn: StateFlow<BrowserSignIn?> = signIn.asStateFlow()
+
+    private val browserRequests = Channel<String>(Channel.CONFLATED)
+
+    /** Addresses to open in the browser, each once; [BrowserLauncher] opens them. */
+    val openInBrowser: Flow<String> = browserRequests.receiveAsFlow()
+
+    private var signInJob: Job? = null
+
+    /**
+     * Sign in to Access for [host] (normalized, not a wildcard) in the phone's browser, the way
+     * `cloudflared access login` does, and save the application token that comes back.
+     *
+     * Kept in the view model, not the screen: the screen is in the background while the browser is
+     * up, and the wait has to outlive that.
+     */
+    fun startBrowserSignIn(host: String) {
+        signInJob?.cancel()
+        signIn.value = BrowserSignIn.Starting(host)
+        signInJob = viewModelScope.launch {
+            signIn.value = try {
+                val attempt = login.begin(login.discover(host))
+                signIn.value = BrowserSignIn.Waiting(host, attempt.signInUrl)
+                browserRequests.trySend(attempt.signInUrl)
+                val tokens = login.await(attempt)
+                store.putAppToken(host, tokens.appToken)
+                shareWithWebViews(host, tokens.appToken)
+                BrowserSignIn.Done(host)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BrowserSignIn.Failed(host, problemOf(e))
+            }
+        }
+    }
+
+    /** Open the sign-in page again, for someone who closed the tab before finishing. */
+    fun reopenBrowser() {
+        (signIn.value as? BrowserSignIn.Waiting)?.let { browserRequests.trySend(it.url) }
+    }
+
+    /** Nothing on the phone could open the page; waiting for it would only time out. */
+    fun browserUnavailable() {
+        val current = signIn.value ?: return
+        signInJob?.cancel()
+        signInJob = null
+        signIn.value = BrowserSignIn.Failed(current.host, BrowserSignInProblem.NoBrowser)
+    }
+
+    /** Stop waiting (or forget a finished or failed sign-in). */
+    fun dismissBrowserSignIn() {
+        signInJob?.cancel()
+        signInJob = null
+        signIn.value = null
+    }
+
+    /**
+     * Give the in-app browser the same sign-in. It is a WebView with a cookie jar of its own, and
+     * Access reads `CF_Authorization` there. Best effort: without a WebView nothing else is lost.
+     */
+    private fun shareWithWebViews(host: String, token: String) {
+        runCatching {
+            val cookies = CookieManager.getInstance()
+            cookies.setCookie("https://$host/", "${CloudflareAccess.COOKIE_NAME}=$token; Path=/; Secure; HttpOnly")
+            cookies.flush()
+        }
+    }
+
+    private fun problemOf(e: Exception): BrowserSignInProblem =
+        when ((e as? CloudflareAccessBrowserLogin.LoginException)?.failure) {
+            CloudflareAccessBrowserLogin.Failure.NOT_BEHIND_ACCESS -> BrowserSignInProblem.NotBehindAccess
+            CloudflareAccessBrowserLogin.Failure.UNREACHABLE -> BrowserSignInProblem.Unreachable
+            CloudflareAccessBrowserLogin.Failure.TIMED_OUT -> BrowserSignInProblem.TimedOut
+            CloudflareAccessBrowserLogin.Failure.REJECTED, null -> BrowserSignInProblem.Rejected
+        }
 
     /**
      * HTTPS hostnames the app has already tried, offered as one-tap fills: a tunnel hostname is
@@ -113,13 +218,6 @@ class CloudflareAccessViewModel @Inject constructor(
         viewModelScope.launch {
             if (previousHost != null && previousHost != host) store.remove(previousHost)
             store.put(host, credential)
-            onDone()
-        }
-    }
-
-    fun saveAppToken(host: String, token: String, onDone: () -> Unit) {
-        viewModelScope.launch {
-            store.putAppToken(host, token)
             onDone()
         }
     }
@@ -162,7 +260,7 @@ fun CloudflareAccessRow(onOpen: () -> Unit, viewModel: CloudflareAccessViewModel
 }
 
 /** What the editor dialog is open on: a new hostname, or an existing one. */
-private data class EditTarget(val entry: CloudflareAccessEntry?, val prefillHost: String = "")
+internal data class EditTarget(val entry: CloudflareAccessEntry?, val prefillHost: String = "")
 
 /**
  * Cloudflare Access: the hostnames this device sends Access credentials to, and what it sends.
@@ -175,13 +273,20 @@ fun CloudflareAccessScreen(onClose: () -> Unit, viewModel: CloudflareAccessViewM
     val colors = DsTheme.colors
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+    val signIn by viewModel.browserSignIn.collectAsStateWithLifecycle()
     val toast = rememberDsToast()
     var editing by remember { mutableStateOf<EditTarget?>(null) }
-    var signingIn by remember { mutableStateOf<String?>(null) }
     var confirmRemove by remember { mutableStateOf<String?>(null) }
     val savedText = stringResource(R.string.cf_access_saved)
     val removedText = stringResource(R.string.cf_access_removed)
     val signedInFormat = stringResource(R.string.cf_access_signed_in)
+
+    BrowserLauncher(viewModel)
+    LaunchedEffect(signIn) {
+        val done = signIn as? BrowserSignIn.Done ?: return@LaunchedEffect
+        toast.second(signedInFormat.format(done.host))
+        viewModel.dismissBrowserSignIn()
+    }
 
     FeaturePage(
         title = stringResource(R.string.cf_access_title),
@@ -189,6 +294,18 @@ fun CloudflareAccessScreen(onClose: () -> Unit, viewModel: CloudflareAccessViewM
         onClose = onClose,
         footer = { DsToastHost(toast, modifier = Modifier.fillMaxWidth()) },
     ) {
+        signIn?.takeIf { it !is BrowserSignIn.Done }?.let { active ->
+            DsCard {
+                Text(active.host, style = DsType.std14Strong, color = colors.labelPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BrowserSignInStatus(
+                    state = active,
+                    onReopen = viewModel::reopenBrowser,
+                    onRetry = { viewModel.startBrowserSignIn(active.host) },
+                    onDismiss = viewModel::dismissBrowserSignIn,
+                )
+            }
+            Spacer(Modifier.height(DsSpacing.small))
+        }
         if (entries.isEmpty()) {
             Text(stringResource(R.string.cf_access_empty), style = DsType.std14, color = colors.labelTertiary)
         }
@@ -196,7 +313,7 @@ fun CloudflareAccessScreen(onClose: () -> Unit, viewModel: CloudflareAccessViewM
             EntryCard(
                 entry = entry,
                 onEdit = { editing = EditTarget(entry) },
-                onSignIn = { signingIn = entry.host },
+                onSignIn = { viewModel.startBrowserSignIn(entry.host) },
                 onRemove = { confirmRemove = entry.host },
             )
             Spacer(Modifier.height(DsSpacing.small))
@@ -217,20 +334,9 @@ fun CloudflareAccessScreen(onClose: () -> Unit, viewModel: CloudflareAccessViewM
             onSave = { host, credential, thenSignIn ->
                 viewModel.save(host, target.entry?.host, credential) {
                     editing = null
-                    if (thenSignIn) signingIn = host else toast.second(savedText)
+                    if (thenSignIn) viewModel.startBrowserSignIn(host) else toast.second(savedText)
                 }
             },
-        )
-    }
-
-    signingIn?.let { host ->
-        CloudflareAccessSignIn(
-            host = host,
-            onToken = { token ->
-                signingIn = null
-                viewModel.saveAppToken(host, token) { toast.second(signedInFormat.format(host)) }
-            },
-            onClose = { signingIn = null },
         )
     }
 
@@ -261,23 +367,7 @@ private fun EntryCard(
     val wildcard = entry.host.startsWith("*.")
     DsCard {
         Text(entry.host, style = DsType.std14Strong, color = colors.labelPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (credential.hasServiceToken) {
-            Text(
-                stringResource(R.string.cf_access_method_service_token, credential.clientId.take(12) + "…"),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
-            )
-        }
-        if (credential.hasAppToken) {
-            val expiresAt = credential.appTokenExpiresAt
-            val expired = expiresAt != null && expiresAt <= System.currentTimeMillis()
-            val text = when {
-                expiresAt == null -> stringResource(R.string.cf_access_method_app_token_no_expiry)
-                expired -> stringResource(R.string.cf_access_method_app_token_expired, formatTime(expiresAt))
-                else -> stringResource(R.string.cf_access_method_app_token, formatTime(expiresAt))
-            }
-            Text(text, style = DsType.caption11, color = if (expired) colors.warnLabel else colors.labelTertiary)
-        }
+        CredentialLines(credential)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
             DsButton(stringResource(R.string.cf_access_edit), onEdit, variant = DsButtonVariant.Outline, size = DsButtonSize.Small)
             if (!wildcard) {
@@ -293,12 +383,103 @@ private fun EntryCard(
     }
 }
 
+/** What [credential] holds: a service token, a sign-in and until when, each on its own line. */
+@Composable
+internal fun CredentialLines(credential: CloudflareAccessCredential) {
+    val colors = DsTheme.colors
+    if (credential.hasServiceToken) {
+        Text(
+            stringResource(R.string.cf_access_method_service_token, credential.clientId.take(12) + "…"),
+            style = DsType.caption11,
+            color = colors.labelTertiary,
+        )
+    }
+    if (credential.hasAppToken) {
+        val expiresAt = credential.appTokenExpiresAt
+        val expired = expiresAt != null && expiresAt <= System.currentTimeMillis()
+        val text = when {
+            expiresAt == null -> stringResource(R.string.cf_access_method_app_token_no_expiry)
+            expired -> stringResource(R.string.cf_access_method_app_token_expired, formatTime(expiresAt))
+            else -> stringResource(R.string.cf_access_method_app_token, formatTime(expiresAt))
+        }
+        Text(text, style = DsType.caption11, color = if (expired) colors.warnLabel else colors.labelTertiary)
+    }
+}
+
 private fun formatTime(epochMs: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(epochMs))
 
+/**
+ * Opens each sign-in page [viewModel] asks for in the phone's browser, while the calling screen is
+ * showing. A real browser, not a web view: identity providers such as Google refuse to sign in inside
+ * an embedded one, and the browser usually has the user's session already.
+ */
+@Composable
+internal fun BrowserLauncher(viewModel: CloudflareAccessViewModel) {
+    val context = LocalContext.current
+    LaunchedEffect(viewModel, context) {
+        viewModel.openInBrowser.collect { url ->
+            val intent = Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                viewModel.browserUnavailable()
+            }
+        }
+    }
+}
+
+/** A browser sign-in in progress or failed, with what can be done about it. [BrowserSignIn.Done] shows nothing. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EditorDialog(
+internal fun BrowserSignInStatus(
+    state: BrowserSignIn,
+    onReopen: () -> Unit,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DsTheme.colors
+    when (state) {
+        is BrowserSignIn.Starting, is BrowserSignIn.Waiting -> {
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent)
+            Text(
+                if (state is BrowserSignIn.Waiting) {
+                    stringResource(R.string.cf_access_browser_waiting)
+                } else {
+                    stringResource(R.string.cf_access_browser_starting, state.host)
+                },
+                style = DsType.caption11,
+                color = colors.labelTertiary,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                if (state is BrowserSignIn.Waiting) {
+                    DsButton(stringResource(R.string.cf_access_browser_reopen), onReopen, variant = DsButtonVariant.Outline, size = DsButtonSize.Small)
+                }
+                DsButton(stringResource(R.string.common_cancel), onDismiss, variant = DsButtonVariant.Ghost, size = DsButtonSize.Small)
+            }
+        }
+        is BrowserSignIn.Failed -> {
+            val text = when (state.problem) {
+                BrowserSignInProblem.NotBehindAccess -> stringResource(R.string.cf_access_browser_failed_not_access, state.host)
+                BrowserSignInProblem.Unreachable -> stringResource(R.string.cf_access_browser_failed_unreachable, state.host)
+                BrowserSignInProblem.TimedOut -> stringResource(R.string.cf_access_browser_failed_timeout)
+                BrowserSignInProblem.Rejected -> stringResource(R.string.cf_access_browser_failed_rejected)
+                BrowserSignInProblem.NoBrowser -> stringResource(R.string.cf_access_browser_no_browser)
+            }
+            Text(text, style = DsType.caption11, color = colors.warnLabel)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                DsButton(stringResource(R.string.common_retry), onRetry, variant = DsButtonVariant.Outline, size = DsButtonSize.Small)
+                DsButton(stringResource(R.string.common_close), onDismiss, variant = DsButtonVariant.Ghost, size = DsButtonSize.Small)
+            }
+        }
+        is BrowserSignIn.Done -> Unit
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun EditorDialog(
     target: EditTarget,
     suggestions: List<String>,
     onDismiss: () -> Unit,
@@ -412,95 +593,4 @@ private fun SecretField(value: String, onValueChange: (String) -> Unit) {
             unfocusedTextColor = colors.labelPrimary,
         ),
     )
-}
-
-/**
- * Sign in to Access for [host] in a WebView and hand back the application token.
- *
- * The page starts at the harness's own address, which Access sends to the team's sign-in page; once
- * the identity provider is done, Access sets `CF_Authorization` on [host] and the harness's web UI
- * loads. That cookie is the token. Any older one for [host] is cleared first, so "Sign in again" after
- * a token was revoked cannot simply pick the revoked one back up. The team domain's own session is
- * kept, so signing in again is usually one tap.
- *
- * The cookie stays in the WebView's jar too, so the in-app Browser tab can reach the same hostname.
- */
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-internal fun CloudflareAccessSignIn(host: String, onToken: (String) -> Unit, onClose: () -> Unit) {
-    val colors = DsTheme.colors
-    val url = remember(host) { CloudflareAccess.signInUrl(host) }
-    val deliver by rememberUpdatedState(onToken)
-    var loading by remember { mutableStateOf(true) }
-    var delivered by remember { mutableStateOf(false) }
-    if (url == null) {
-        // A wildcard has no single page to sign in at; the editor never offers it, so this is only a guard.
-        LaunchedEffect(Unit) { onClose() }
-        return
-    }
-    DsFullScreenDialog(onDismissRequest = onClose) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = DsSpacing.small, vertical = DsSpacing.xsmall),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DsIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.common_back),
-                onClick = onClose,
-                tint = colors.labelPrimary,
-            )
-            Spacer(Modifier.width(DsSpacing.small))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.cf_access_signin_title), style = DsType.std14Strong, color = colors.labelPrimary)
-                Text(host, style = DsType.caption11, color = colors.labelTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent)
-        Text(
-            stringResource(R.string.cf_access_signin_hint),
-            style = DsType.caption11,
-            color = colors.labelTertiary,
-            modifier = Modifier.padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.xsmall),
-        )
-        AndroidView(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            factory = { context ->
-                WebView(context).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    val cookies = CookieManager.getInstance()
-                    cookies.setAcceptCookie(true)
-                    cookies.setAcceptThirdPartyCookies(this, true)
-                    fun check() {
-                        if (delivered) return
-                        val token = CloudflareAccess.tokenFromCookies(cookies.getCookie(url)) ?: return
-                        if (CloudflareAccess.isExpired(token, System.currentTimeMillis())) return
-                        delivered = true
-                        cookies.flush()
-                        deliver(token)
-                    }
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView?, url: String?) {
-                            loading = false
-                            check()
-                        }
-
-                        override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
-                            check()
-                        }
-                    }
-                    // Both spellings: Access may have set the cookie host-only or with a Domain.
-                    cookies.setCookie(url, "${CloudflareAccess.COOKIE_NAME}=; Max-Age=0; Path=/") {
-                        cookies.setCookie(url, "${CloudflareAccess.COOKIE_NAME}=; Max-Age=0; Path=/; Domain=$host") {
-                            loadUrl(url)
-                        }
-                    }
-                }
-            },
-            onRelease = { view ->
-                view.stopLoading()
-                view.destroy()
-            },
-        )
-    }
 }

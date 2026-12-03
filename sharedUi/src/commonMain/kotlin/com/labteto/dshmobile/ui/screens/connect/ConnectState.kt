@@ -44,8 +44,8 @@ enum class SignInError {
 
 data class ConnectUiState(
     /**
-     * Which way the user chose to connect: [ConnectMode.LOOPBACK], [ConnectMode.LAN] or
-     * [ConnectMode.RELAY].
+     * Which way the user chose to connect: [ConnectMode.LOOPBACK], [ConnectMode.LAN],
+     * [ConnectMode.RELAY] or [ConnectMode.CLOUDFLARE].
      *
      * A choice, never a detection. The paths have different trust models and different
      * discovery, and nothing in the app connects a way the user did not pick — including

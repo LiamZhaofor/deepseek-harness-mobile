@@ -18,10 +18,15 @@ class ConnectModeTest {
         id = "c", name = "relay", host = "192.168.1.20", port = 3443, useTls = true, relayDeviceId = "dev",
     )
 
+    private val tunnel = HostConfig(
+        id = "d", name = "dsh.example.com", host = "dsh.example.com", port = 443, useTls = true, cloudflareAccess = true,
+    )
+
     @Test
     fun `stored values read back, and anything else is local network`() {
         assertEquals(ConnectMode.LOOPBACK, ConnectMode.of("loopback"))
         assertEquals(ConnectMode.RELAY, ConnectMode.of("relay"))
+        assertEquals(ConnectMode.CLOUDFLARE, ConnectMode.of("cloudflare"))
         assertEquals(ConnectMode.LAN, ConnectMode.of("lan"))
         assertEquals(ConnectMode.LAN, ConnectMode.of(null))
         assertEquals(ConnectMode.LAN, ConnectMode.of("usb"))
@@ -40,6 +45,13 @@ class ConnectModeTest {
         assertTrue(relay.belongsTo(ConnectMode.RELAY))
         assertFalse(relay.belongsTo(ConnectMode.LAN))
         assertFalse(relay.belongsTo(ConnectMode.LOOPBACK))
+
+        assertTrue(tunnel.belongsTo(ConnectMode.CLOUDFLARE))
+        assertFalse(tunnel.belongsTo(ConnectMode.LAN))
+        assertFalse(tunnel.belongsTo(ConnectMode.RELAY))
+        assertFalse(tunnel.belongsTo(ConnectMode.LOOPBACK))
+
+        listOf(lan, loopback, relay).forEach { assertFalse(it.belongsTo(ConnectMode.CLOUDFLARE)) }
     }
 
     /** A relay is a relay whatever address it has; the device id is what makes it one. */

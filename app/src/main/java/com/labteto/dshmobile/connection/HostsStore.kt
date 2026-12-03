@@ -153,6 +153,7 @@ class HostsStore @Inject constructor(
         description: HostDescription? = null,
         relay: RelayIdentity? = null,
         basePath: String = "",
+        cloudflareAccess: Boolean = false,
     ): HostConfig {
         val existing = hosts.first().firstOrNull { it.baseUrl == harnessBaseUrl(host, port, relay?.useTls ?: useTls, basePath) }
         val config = HostConfig(
@@ -173,6 +174,9 @@ class HostsStore @Inject constructor(
             relayFingerprint = relay?.fingerprint ?: existing?.relayFingerprint,
             relayDeviceId = relay?.deviceId ?: existing?.relayDeviceId,
             relayTokenExpiresAt = relay?.tokenExpiresAt ?: existing?.relayTokenExpiresAt ?: 0L,
+            // Sticky: a reconnect from elsewhere (auto-connect, a Recent card) passes nothing and
+            // must not move the record out of the Cloudflare tab.
+            cloudflareAccess = cloudflareAccess || existing?.cloudflareAccess == true,
         )
         upsertHost(config)
         return config

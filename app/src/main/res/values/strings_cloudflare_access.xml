@@ -25,7 +25,7 @@
     <string name="cf_access_field_client_secret">Client Secret</string>
     <string name="cf_access_service_token_incomplete">A service token needs both the Client ID and the Client Secret.</string>
     <string name="cf_access_section_app_token">Or sign in</string>
-    <string name="cf_access_app_token_hint">Save and sign in opens your identity provider\'s sign-in page inside the app. You can also paste the token that cloudflared access token -app=https://your-hostname prints. Either one lasts as long as the application\'s session duration.</string>
+    <string name="cf_access_app_token_hint">Save and sign in opens the sign-in page in your phone\'s browser, so Google and any other identity provider work. You can also paste the token that cloudflared access token -app=https://your-hostname prints. Either one lasts as long as the application\'s session duration.</string>
     <string name="cf_access_field_app_token">Application token</string>
     <string name="cf_access_show">Show</string>
     <string name="cf_access_hide">Hide</string>
@@ -36,10 +36,20 @@
     <string name="cf_access_saved">Saved</string>
     <string name="cf_access_removed">Removed</string>
     <string name="cf_access_signed_in">Signed in to %1$s</string>
-    <string name="cf_access_signin_title">Sign in to Cloudflare Access</string>
-    <string name="cf_access_signin_hint">When the harness page appears, the app keeps the sign-in and closes this page. Some identity providers, Google among them, refuse to sign in inside an app: use a service token or the One-time PIN method for those.</string>
     <string name="cf_access_remove_confirm_title">Remove %1$s?</string>
     <string name="cf_access_remove_confirm_body">The app stops sending Cloudflare Access credentials to this hostname.</string>
     <string name="cf_access_help_title">Connecting</string>
-    <string name="cf_access_help_body">After saving, connect as usual: choose Local network and enter https://your-hostname. The harness must also trust the public hostname (its trusted-host setting). It then asks once for its launch token, as it does on a local network: paste the link the harness prints, or just its token.</string>
+    <string name="cf_access_help_body">After saving, connect from the Cloudflare tab on the Connect screen: enter the hostname and tap Connect. The harness must also trust the public hostname (its trusted-host setting). It then asks once for its launch token, as it does on a local network: paste the link the harness prints, or just its token.</string>
+    <string name="cf_access_sign_in_browser">Sign in with browser</string>
+    <string name="cf_access_browser_starting">Looking up the Access application for %1$s…</string>
+    <string name="cf_access_browser_waiting">Finish signing in through your browser, then come back. The app picks up the sign-in by itself.</string>
+    <string name="cf_access_browser_reopen">Open browser again</string>
+    <string name="cf_access_browser_no_browser">No browser on this phone can open the sign-in page.</string>
+    <string name="cf_access_browser_failed_not_access">%1$s did not answer as a Cloudflare Access application. Check the hostname.</string>
+    <string name="cf_access_browser_failed_unreachable">Could not reach %1$s or Cloudflare. Check the network and try again.</string>
+    <string name="cf_access_browser_failed_timeout">The sign-in was not finished in time.</string>
+    <string name="cf_access_browser_failed_rejected">Cloudflare did not hand this phone a sign-in. Try again.</string>
+    <string name="cf_access_connect_enter_host">Enter the hostname above, then sign in.</string>
+    <string name="cf_access_connect_status_none">No Access credential for this hostname yet. Sign in with your browser, or add a service token.</string>
+    <string name="cf_access_connect_service_token">Service token</string>
 </resources>

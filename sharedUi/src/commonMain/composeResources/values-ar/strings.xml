@@ -293,6 +293,11 @@
     <string name="connect_auto_title">الاتصال التلقائي</string>
     <string name="connect_button">اتصال</string>
     <string name="connect_checking">جارٍ التحقق…</string>
+    <string name="connect_cloudflare_host_explainer">اسم المضيف العام الذي يقدّم عليه النفق الـ harness. يُستخدم HTTPS على المنفذ 443 ما لم تُضف منفذًا آخر.</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">اسم مضيف النفق</string>
+    <string name="connect_cloudflare_host_title">اسم مضيف النفق</string>
+    <string name="connect_cloudflare_notice">اتصال HTTPS عبر Cloudflare Tunnel. يتحقق Cloudflare Access من هويتك قبل أن يصل أي طلب إلى الـ harness.</string>
     <string name="connect_connecting_to">جارٍ الاتصال بـ %1$s</string>
     <string name="connect_discovered_hint">لم نجد أي harness بعد. تأكد من أن harness يعمل وأن هاتفك على نفس شبكة Wi-Fi.</string>
     <string name="connect_fail_certificate">قدّم %1$s مفتاحًا مختلفًا عن المفتاح المحفوظ عند اقتران هذا الجهاز. قد يحدث هذا عندما يُنشئ المُرحِّل شهادة جديدة بعد تغيير الشبكة، لكنه يبدو أيضًا تمامًا كما لو أن جهازًا آخر يردّ على هذا العنوان. لا تكرّر الاقتران إلا إذا كنت تتوقع هذا.</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">إجراءات الـ harness</string>
     <string name="connect_harness_home">المجلد الرئيسي %1$s</string>
     <string name="connect_hero_subtitle">تابع harness الذي يعمل على حاسوبك من هاتفك.</string>
+    <string name="connect_hero_subtitle_cloudflare">صِل إلى harness منشور عبر Cloudflare Tunnel.</string>
     <string name="connect_hero_subtitle_phone">استخدم harness الذي يعمل على هذا الهاتف.</string>
     <string name="connect_hero_subtitle_relay">صِل إلى harness على حاسوبك من أي مكان.</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">إعادة الاتصال</string>
     <string name="connect_manual_paste_hint">الصق الرابط الذي يطبعه dsh web بما فيه الرمز، وسيُسجَّل دخولك أيضًا.</string>
     <string name="connect_manual_title">الاتصال يدويًا</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">الشبكة المحلية</string>
     <string name="connect_mode_loopback">هذا الهاتف</string>
     <string name="connect_mode_relay">مُرحِّل</string>

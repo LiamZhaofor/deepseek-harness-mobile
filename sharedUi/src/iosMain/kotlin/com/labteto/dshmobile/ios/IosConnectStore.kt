@@ -74,6 +74,7 @@ internal class UserDefaultsConnectStore(
         useTls: Boolean,
         description: HostDescription?,
         basePath: String,
+        cloudflareAccess: Boolean,
     ): HostConfig = mutex.withLock {
         val existing = hostsState.value.firstOrNull { it.baseUrl == harnessBaseUrl(host, port, useTls, basePath) }
         val config = HostConfig(
@@ -89,6 +90,7 @@ internal class UserDefaultsConnectStore(
             relayFingerprint = existing?.relayFingerprint,
             relayDeviceId = existing?.relayDeviceId,
             relayTokenExpiresAt = existing?.relayTokenExpiresAt ?: 0L,
+            cloudflareAccess = cloudflareAccess || existing?.cloudflareAccess == true,
         )
         persist(listOf(config) + hostsState.value.filterNot { it.id == config.id || it.baseUrl == config.baseUrl })
         config

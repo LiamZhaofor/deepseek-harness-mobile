@@ -63,7 +63,8 @@ interface ConnectStore {
 
     /**
      * Remember (or refresh) one endpoint. The id is stable across reconnects: `host:port` is the
-     * identity. Cached describe fields survive a call that does not supply them.
+     * identity. Cached describe fields survive a call that does not supply them, and so does
+     * [HostConfig.cloudflareAccess] once set: [cloudflareAccess] only ever turns it on.
      */
     suspend fun rememberHost(
         name: String,
@@ -73,6 +74,7 @@ interface ConnectStore {
         useTls: Boolean = false,
         description: HostDescription? = null,
         basePath: String = "",
+        cloudflareAccess: Boolean = false,
     ): HostConfig
 
     /** Fold a fresh host description into the remembered entry without touching its recency. */
@@ -192,16 +194,19 @@ object NoLoopbackHarness : LoopbackHarness {
  *   not shared yet.
  * @property discovery The subnet sweep (and the auto-connect that depends on it).
  * @property settings The Settings screen, reached from the Connect screen's header.
+ * @property cloudflare The Cloudflare tab: a harness behind Cloudflare Tunnel and Access. Needs the
+ *   platform to keep Access credentials and run the browser sign-in, which only Android does so far.
  */
 class ConnectFeatures(
     val thisPhone: Boolean,
     val relay: Boolean,
     val discovery: Boolean,
     val settings: Boolean,
+    val cloudflare: Boolean = false,
 ) {
     companion object {
-        /** Everything the Android app has always offered. */
-        val All = ConnectFeatures(thisPhone = true, relay = true, discovery = true, settings = true)
+        /** Everything the Android app offers. */
+        val All = ConnectFeatures(thisPhone = true, relay = true, discovery = true, settings = true, cloudflare = true)
     }
 }
 

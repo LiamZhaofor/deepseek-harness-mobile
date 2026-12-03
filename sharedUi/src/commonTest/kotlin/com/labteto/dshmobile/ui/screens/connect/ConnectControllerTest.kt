@@ -62,6 +62,7 @@ class ConnectControllerTest {
             useTls: Boolean,
             description: HostDescription?,
             basePath: String,
+            cloudflareAccess: Boolean,
         ): HostConfig {
             val config = HostConfig(
                 id = "id-$host-$port",
@@ -72,6 +73,7 @@ class ConnectControllerTest {
                 useTls = useTls,
                 basePath = basePath,
                 lastHome = description?.home,
+                cloudflareAccess = cloudflareAccess,
             )
             hostList.value = listOf(config) + hostList.value.filterNot { it.baseUrl == config.baseUrl }
             return config
@@ -90,7 +92,7 @@ class ConnectControllerTest {
 
         override suspend fun addKnownPort(port: Int) = Unit
 
-        override suspend fun ensureLoopbackHost(port: Int): HostConfig = rememberHost("127.0.0.1", "127.0.0.1", port, true, false, null, "")
+        override suspend fun ensureLoopbackHost(port: Int): HostConfig = rememberHost("127.0.0.1", "127.0.0.1", port, true, false, null, "", false)
     }
 
     private class FakeNetwork : ConnectNetwork {
@@ -122,7 +124,10 @@ class ConnectControllerTest {
 
         override suspend fun browseRelays(onFound: (DiscoveredHost) -> Unit) = emptyList<DiscoveredHost>()
 
-        override suspend fun isOnLocalSubnet(host: String) = true
+        /** What the subnet guard is told about every address. */
+        var onSubnet = true
+
+        override suspend fun isOnLocalSubnet(host: String) = onSubnet
 
         override suspend fun localSubnetLabel(): String? = null
 
@@ -283,6 +288,57 @@ class ConnectControllerTest {
         assertFalse(remembered.isLoopback)
         assertEquals(listOf(remembered), rig.controller.state.value.visibleHosts)
         assertEquals(harnessBaseUrl("127.0.0.1", 3181, false, ""), remembered.baseUrl)
+    }
+
+    @Test
+    fun `a Cloudflare hostname is reached over HTTPS on 443 and filed under the Cloudflare tab`() = runTest {
+        val rig = Rig(this)
+        runCurrent()
+        // Off this phone's subnet, as a tunnel always is: the guard must not apply.
+        rig.network.onSubnet = false
+        rig.network.outcome = ProbeOutcome.Reachable(HostDescription("/home/demo"))
+        rig.controller.connectCloudflare("dsh.example.com")
+        runCurrent()
+        assertEquals(listOf("dsh.example.com:443"), rig.network.probed)
+        val remembered = rig.store.hostList.value.single()
+        assertTrue(remembered.useTls)
+        assertEquals(443, remembered.port)
+        assertTrue(remembered.cloudflareAccess)
+        assertTrue(remembered.belongsTo(ConnectMode.CLOUDFLARE))
+        assertFalse(remembered.belongsTo(ConnectMode.LAN))
+        assertEquals(listOf(remembered), rig.link.connected)
+        assertNull(rig.controller.state.value.failure)
+    }
+
+    @Test
+    fun `the Cloudflare tab takes a pasted URL and keeps a port that was typed`() = runTest {
+        val rig = Rig(this)
+        runCurrent()
+        rig.network.outcome = ProbeOutcome.Reachable(null)
+        // An http:// URL still goes over HTTPS: Cloudflare's edge is the other end, not the harness.
+        rig.controller.connectCloudflare("http://dsh.example.com:8443/")
+        runCurrent()
+        val remembered = rig.store.hostList.value.single()
+        assertEquals("dsh.example.com", remembered.host)
+        assertEquals(8443, remembered.port)
+        assertTrue(remembered.useTls)
+    }
+
+    @Test
+    fun `an address off this subnet is refused under local network but not under Cloudflare`() = runTest {
+        val rig = Rig(this)
+        runCurrent()
+        rig.network.onSubnet = false
+        rig.network.outcome = ProbeOutcome.Reachable(null)
+        rig.controller.connectManual("203.0.113.9", "3080")
+        runCurrent()
+        assertTrue(rig.controller.state.value.failure is ConnectFailure.DifferentSubnet)
+        assertTrue(rig.network.probed.isEmpty())
+
+        rig.controller.connectCloudflare("203.0.113.9")
+        runCurrent()
+        assertEquals(listOf("203.0.113.9:443"), rig.network.probed)
+        assertNull(rig.controller.state.value.failure)
     }
 
     @Test

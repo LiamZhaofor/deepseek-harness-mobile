@@ -293,6 +293,11 @@
     <string name="connect_auto_title">অটো-সংযোগ</string>
     <string name="connect_button">সংযুক্ত হোন</string>
     <string name="connect_checking">দেখা হচ্ছে…</string>
+    <string name="connect_cloudflare_host_explainer">যে পাবলিক হোস্টনেমে টানেল harness পরিবেশন করে। অন্য পোর্ট না দিলে পোর্ট 443-এ HTTPS।</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">টানেলের হোস্টনেম</string>
+    <string name="connect_cloudflare_host_title">টানেলের হোস্টনেম</string>
+    <string name="connect_cloudflare_notice">Cloudflare Tunnel দিয়ে HTTPS। harness কোনো অনুরোধ পাওয়ার আগে Cloudflare Access আপনার পরিচয় যাচাই করে।</string>
     <string name="connect_connecting_to">%1$s-এ সংযোগ হচ্ছে</string>
     <string name="connect_discovered_hint">এখনও কোনো harness পাওয়া যায়নি। দেখুন harness চলছে কি না, আর আপনার ফোন একই Wi-Fi-তে আছে কি না।</string>
     <string name="connect_fail_certificate">এই ডিভাইস পেয়ার করার সময় যে কী সেভ হয়েছিল, %1$s সেটি দেখায়নি। নেটওয়ার্ক বদলানোর পর রিলে তার সার্টিফিকেট নতুন করে বানালে এমন হয়। কিন্তু ওই ঠিকানায় অন্য কেউ সাড়া দিলেও ঠিক একই রকম দেখায়। এমনটা হবে বলে আপনি আশা করে থাকলে তবেই আবার পেয়ার করুন।</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">harness-এর বিকল্প</string>
     <string name="connect_harness_home">হোম %1$s</string>
     <string name="connect_hero_subtitle">আপনার কম্পিউটারে চলা harness ফোনে দেখুন।</string>
+    <string name="connect_hero_subtitle_cloudflare">Cloudflare Tunnel দিয়ে প্রকাশিত harness-এ পৌঁছান।</string>
     <string name="connect_hero_subtitle_phone">এই ফোনে চলা harness ব্যবহার করুন।</string>
     <string name="connect_hero_subtitle_relay">যেকোনো জায়গা থেকে আপনার কম্পিউটারের harness-এ পৌঁছান।</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">আবার সংযোগ</string>
     <string name="connect_manual_paste_hint">dsh web যে লিংক দেখায়, টোকেনসহ সেটি পেস্ট করুন। তাতে সাইন ইনও হয়ে যাবে।</string>
     <string name="connect_manual_title">ম্যানুয়ালি সংযুক্ত হোন</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">লোকাল নেটওয়ার্ক</string>
     <string name="connect_mode_loopback">এই ফোন</string>
     <string name="connect_mode_relay">রিলে</string>

@@ -293,6 +293,11 @@
     <string name="connect_auto_title">ऑटो-कनेक्ट</string>
     <string name="connect_button">कनेक्ट करें</string>
     <string name="connect_checking">जाँच हो रही है…</string>
+    <string name="connect_cloudflare_host_explainer">वह सार्वजनिक होस्टनेम जिस पर टनल harness उपलब्ध कराता है। कोई दूसरा पोर्ट न जोड़ें तो पोर्ट 443 पर HTTPS।</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">टनल होस्टनेम</string>
+    <string name="connect_cloudflare_host_title">टनल होस्टनेम</string>
+    <string name="connect_cloudflare_notice">Cloudflare Tunnel के ज़रिए HTTPS। harness तक कोई अनुरोध पहुंचने से पहले Cloudflare Access आपकी पहचान जांचता है।</string>
     <string name="connect_connecting_to">%1$s से कनेक्ट हो रहा है</string>
     <string name="connect_discovered_hint">अभी कोई harness नहीं मिला। देखें कि harness चल रहा है और आपका फ़ोन उसी Wi-Fi पर है।</string>
     <string name="connect_fail_certificate">%1$s ने वह कुंजी नहीं दिखाई जो इस डिवाइस के पेयर होते समय सहेजी गई थी। नेटवर्क बदलने के बाद रिले अपना सर्टिफ़िकेट नया बना लेता है, तब ऐसा होता है। पर अगर उस पते पर कोई और जवाब दे रहा हो, तो भी ऐसा ही दिखता है। दोबारा पेयर तभी करें जब आपको इसकी उम्मीद थी।</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">harness के विकल्प</string>
     <string name="connect_harness_home">होम %1$s</string>
     <string name="connect_hero_subtitle">अपने कंप्यूटर पर चल रहे harness को फ़ोन पर देखें।</string>
+    <string name="connect_hero_subtitle_cloudflare">Cloudflare Tunnel से प्रकाशित harness तक पहुंचें।</string>
     <string name="connect_hero_subtitle_phone">इस फ़ोन पर चल रहे harness का इस्तेमाल करें।</string>
     <string name="connect_hero_subtitle_relay">कहीं से भी अपने कंप्यूटर के harness तक पहुंचें।</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">फिर कनेक्ट</string>
     <string name="connect_manual_paste_hint">dsh web जो लिंक दिखाता है, उसे टोकन समेत पेस्ट करें। इससे साइन इन भी हो जाएगा।</string>
     <string name="connect_manual_title">मैन्युअली कनेक्ट करें</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">लोकल नेटवर्क</string>
     <string name="connect_mode_loopback">यह फ़ोन</string>
     <string name="connect_mode_relay">रिले</string>

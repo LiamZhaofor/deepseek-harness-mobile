@@ -59,6 +59,7 @@ class AndroidConnectStore(private val hostsStore: HostsStore) : ConnectStore {
         useTls: Boolean,
         description: HostDescription?,
         basePath: String,
+        cloudflareAccess: Boolean,
     ): HostConfig = hostsStore.rememberHost(
         name = name,
         host = host,
@@ -67,6 +68,7 @@ class AndroidConnectStore(private val hostsStore: HostsStore) : ConnectStore {
         useTls = useTls,
         description = description,
         basePath = basePath,
+        cloudflareAccess = cloudflareAccess,
     )
 
     override suspend fun cacheDescription(id: String, description: HostDescription) =

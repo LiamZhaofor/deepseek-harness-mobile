@@ -80,12 +80,18 @@ import com.labteto.dshmobile.shared.resources.connect_auto_start_loopback_hint
 import com.labteto.dshmobile.shared.resources.connect_auto_title
 import com.labteto.dshmobile.shared.resources.connect_button
 import com.labteto.dshmobile.shared.resources.connect_checking
+import com.labteto.dshmobile.shared.resources.connect_cloudflare_host_explainer
+import com.labteto.dshmobile.shared.resources.connect_cloudflare_host_hint
+import com.labteto.dshmobile.shared.resources.connect_cloudflare_host_label
+import com.labteto.dshmobile.shared.resources.connect_cloudflare_host_title
+import com.labteto.dshmobile.shared.resources.connect_cloudflare_notice
 import com.labteto.dshmobile.shared.resources.connect_discovered_hint
 import com.labteto.dshmobile.shared.resources.connect_forget_harness
 import com.labteto.dshmobile.shared.resources.connect_found_untrusted
 import com.labteto.dshmobile.shared.resources.connect_found_untrusted_hint
 import com.labteto.dshmobile.shared.resources.connect_harness_actions
 import com.labteto.dshmobile.shared.resources.connect_hero_subtitle
+import com.labteto.dshmobile.shared.resources.connect_hero_subtitle_cloudflare
 import com.labteto.dshmobile.shared.resources.connect_hero_subtitle_phone
 import com.labteto.dshmobile.shared.resources.connect_hero_subtitle_relay
 import com.labteto.dshmobile.shared.resources.connect_host_hint
@@ -104,6 +110,7 @@ import com.labteto.dshmobile.runtime.runtimeActionLabel
 import com.labteto.dshmobile.shared.resources.connect_loopback_start
 import com.labteto.dshmobile.shared.resources.connect_manual_paste_hint
 import com.labteto.dshmobile.shared.resources.connect_manual_title
+import com.labteto.dshmobile.shared.resources.connect_mode_cloudflare
 import com.labteto.dshmobile.shared.resources.connect_mode_lan
 import com.labteto.dshmobile.shared.resources.connect_mode_loopback
 import com.labteto.dshmobile.shared.resources.connect_mode_relay
@@ -196,11 +203,20 @@ fun ConnectContent(
      * space...). Only called where [ConnectUiState.builtIn] is supported, so iOS never sees it.
      */
     onBuiltInAction: (RuntimeAction) -> Unit = {},
+    /**
+     * The Cloudflare tab's credential card for the hostname typed above it (as typed): what Access
+     * credential the platform holds for it and how to sign in. Only shown with
+     * [ConnectFeatures.cloudflare].
+     */
+    cloudflareCard: @Composable (host: String) -> Unit = {},
 ) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     // Saveable: a rotation mid-connect used to wipe a hand-typed address.
     var host by rememberSaveable { mutableStateOf(initialHost) }
+    // Its own field: a tunnel hostname is not a LAN address, and switching tabs should not carry one
+    // into the other.
+    var cloudflareHost by rememberSaveable { mutableStateOf("") }
     // Whatever was tapped last, so a failure can offer to do it again. A failure used to end in a
     // block of advice and nothing to press; the only way to retry was to find the card again.
     var lastAttempt by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -267,6 +283,8 @@ fun ConnectContent(
                         state = state,
                         host = host,
                         onHostChange = { host = it },
+                        cloudflareHost = cloudflareHost,
+                        onCloudflareHostChange = { cloudflareHost = it },
                         relayMode = relayMode,
                         loopbackMode = loopbackMode,
                         paired = paired,
@@ -276,6 +294,7 @@ fun ConnectContent(
                         controller = controller,
                         features = features,
                         loopbackCard = loopbackCard,
+                        cloudflareCard = cloudflareCard,
                         onForgetRequest = { forgetTarget = it },
                         onBuiltInAction = onBuiltInAction,
                     )
@@ -360,6 +379,8 @@ private fun ConnectForm(
     state: ConnectUiState,
     host: String,
     onHostChange: (String) -> Unit,
+    cloudflareHost: String,
+    onCloudflareHostChange: (String) -> Unit,
     relayMode: Boolean,
     loopbackMode: Boolean,
     paired: List<HostConfig>,
@@ -369,6 +390,7 @@ private fun ConnectForm(
     controller: ConnectController,
     features: ConnectFeatures,
     loopbackCard: @Composable (recordAttempt: (() -> Unit) -> Unit) -> Unit,
+    cloudflareCard: @Composable (host: String) -> Unit,
     onForgetRequest: (HostConfig) -> Unit,
     onBuiltInAction: (RuntimeAction) -> Unit,
 ) {
@@ -394,6 +416,7 @@ private fun ConnectForm(
                 if (features.thisPhone) add(DsSegment(ConnectMode.LOOPBACK, stringResource(Res.string.connect_mode_loopback)))
                 add(DsSegment(ConnectMode.LAN, stringResource(Res.string.connect_mode_lan)))
                 if (features.relay) add(DsSegment(ConnectMode.RELAY, stringResource(Res.string.connect_mode_relay)))
+                if (features.cloudflare) add(DsSegment(ConnectMode.CLOUDFLARE, stringResource(Res.string.connect_mode_cloudflare)))
             }
             if (segments.size > 1) {
                 DsSegmented(
@@ -401,7 +424,7 @@ private fun ConnectForm(
                     selectedKey = state.mode,
                     onSelect = controller::setMode,
                     role = Role.Tab,
-                    // Three parts of one decision, so each gets a third of the track. Two label lines
+                    // Parts of one decision, so each gets an equal share of the track. Two label lines
                     // at larger text sizes wrap rather than being clipped by an ellipsis.
                     stretch = true,
                     maxLabelLines = 2,
@@ -416,7 +439,7 @@ private fun ConnectForm(
             AnimatedContent(
                 targetState = state.mode,
                 transitionSpec = {
-                    val order = listOf(ConnectMode.LOOPBACK, ConnectMode.LAN, ConnectMode.RELAY)
+                    val order = listOf(ConnectMode.LOOPBACK, ConnectMode.LAN, ConnectMode.RELAY, ConnectMode.CLOUDFLARE)
                     val forward = order.indexOf(targetState) >= order.indexOf(initialState)
                     (
                         fadeIn(tween(220, delayMillis = 40)) +
@@ -434,6 +457,7 @@ private fun ConnectForm(
             ) { mode ->
                 val modeRelay = mode == ConnectMode.RELAY
                 val modeLoopback = mode == ConnectMode.LOOPBACK
+                val modeCloudflare = mode == ConnectMode.CLOUDFLARE
                 Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.large)) {
                     ModeNotice(mode = mode, onPair = onPair, builtIn = state.builtIn.supported)
 
@@ -444,7 +468,8 @@ private fun ConnectForm(
                     // Hidden entirely when empty in relay mode: the pairing notice above already says
                     // there is nothing here, and saying it twice is what made the screen read as
                     // three dead ends. This phone has exactly one endpoint and the card above is it.
-                    if (!modeLoopback && (paired.isNotEmpty() || !modeRelay)) {
+                    // The Cloudflare tab's field is right below, so it too skips an empty list.
+                    if (!modeLoopback && (paired.isNotEmpty() || !(modeRelay || modeCloudflare))) {
                         RecentSection(
                             relayMode = modeRelay,
                             hosts = paired,
@@ -456,8 +481,8 @@ private fun ConnectForm(
 
                     // The subnet sweep needs the device's own addresses and, on iOS, the Local Network
                     // permission and a way to enumerate interfaces; until a platform has them the section
-                    // is not shown at all rather than shown broken.
-                    if (!modeLoopback && features.discovery) {
+                    // is not shown at all rather than shown broken. A tunnel is never on the subnet.
+                    if (!modeLoopback && !modeCloudflare && features.discovery) {
                         DiscoveredSection(
                             relayMode = modeRelay,
                             state = state,
@@ -477,12 +502,24 @@ private fun ConnectForm(
                         )
                     }
 
+                    if (modeCloudflare) {
+                        CloudflareSection(
+                            host = cloudflareHost,
+                            onHostChange = onCloudflareHostChange,
+                            onConnect = { recordAttempt { controller.connectCloudflare(cloudflareHost) } },
+                            connecting = state.connecting,
+                        )
+                        cloudflareCard(cloudflareHost)
+                    }
+
                     // Every option in this section needs something a platform may not have: LAN
                     // auto-connect needs the sweep, relay auto-connect needs relays, and the loopback ones
                     // need a harness on the device. With none of them the section would open to nothing.
+                    // A tunnel has nothing to look for, so the Cloudflare tab has only "reconnect to last".
                     val hasAutoOptions = when (mode) {
                         ConnectMode.RELAY -> features.relay
                         ConnectMode.LOOPBACK -> features.thisPhone
+                        ConnectMode.CLOUDFLARE -> false
                         else -> features.discovery
                     }
                     if (hasAutoOptions) {
@@ -512,6 +549,7 @@ private fun ConnectForm(
             state = state,
             mode = state.mode,
             host = host,
+            cloudflareHost = cloudflareHost,
             paired = paired,
             relayMode = relayMode,
             loopbackMode = loopbackMode,
@@ -558,6 +596,7 @@ private fun ConnectHeader(mode: String, onOpenSettings: (() -> Unit)?) {
                         when (shown) {
                             ConnectMode.LOOPBACK -> Res.string.connect_hero_subtitle_phone
                             ConnectMode.RELAY -> Res.string.connect_hero_subtitle_relay
+                            ConnectMode.CLOUDFLARE -> Res.string.connect_hero_subtitle_cloudflare
                             else -> Res.string.connect_hero_subtitle
                         },
                     ),
@@ -634,6 +673,20 @@ private fun ModeNotice(mode: String, onPair: (String?) -> Unit, builtIn: Boolean
                 // With the built-in harness, Termux is the second way and not what the mode is.
                 text = stringResource(if (builtIn) Res.string.connect_loopback_notice_builtin else Res.string.connect_loopback_notice),
                 textColor = colors.labelSecondary,
+            )
+        }
+        // Neutral like "This phone": the connection is HTTPS end to end, and Access stands in front.
+        ConnectMode.CLOUDFLARE -> Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = colors.bgLayer1,
+            border = BorderStroke(1.dp, colors.borderL2),
+        ) {
+            NoticeRow(
+                icon = DsIcons.Shield,
+                text = stringResource(Res.string.connect_cloudflare_notice),
+                textColor = colors.labelSecondary,
+                iconTint = colors.labelTertiary,
             )
         }
         else -> Surface(
@@ -1114,6 +1167,50 @@ private fun ManualSection(
 }
 
 /**
+ * The Cloudflare tab's one field: the public hostname a Cloudflare Tunnel publishes the harness on.
+ * Always HTTPS on 443 unless the address says otherwise, so a bare hostname is all it needs.
+ */
+@Composable
+private fun CloudflareSection(
+    host: String,
+    onHostChange: (String) -> Unit,
+    onConnect: () -> Unit,
+    connecting: Boolean,
+) {
+    val colors = DsTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+        ConnectSectionLabel(stringResource(Res.string.connect_cloudflare_host_title))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        ) {
+            InkTextField(
+                value = host,
+                onValueChange = onHostChange,
+                modifier = Modifier.weight(1f),
+                placeholder = stringResource(Res.string.connect_cloudflare_host_hint),
+                contentDescription = stringResource(Res.string.connect_cloudflare_host_label),
+                mono = true,
+                enabled = !connecting,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Go,
+                ),
+                keyboardActions = KeyboardActions(onGo = { if (host.isNotBlank() && !connecting) onConnect() }),
+            )
+            InkPasteButton(onPaste = onHostChange)
+        }
+        Text(
+            stringResource(Res.string.connect_cloudflare_host_explainer),
+            style = DsType.xsmall12,
+            color = colors.labelTertiary,
+        )
+    }
+}
+
+/**
  * The auto-connect switches other than "reconnect to last used harness" (which lives in the pinned
  * bar). Collapsed by default: the design's screen ends at the manual field, and these are settings
  * inside a flow, not part of it. Collapsing rather than removing keeps every existing option.
@@ -1219,6 +1316,7 @@ private fun ConnectBottomBar(
     state: ConnectUiState,
     mode: String,
     host: String,
+    cloudflareHost: String,
     paired: List<HostConfig>,
     relayMode: Boolean,
     loopbackMode: Boolean,
@@ -1231,6 +1329,18 @@ private fun ConnectBottomBar(
     val haptics = rememberDsHaptics()
     val builtIn = state.builtInCard
     val primary = when {
+        mode == ConnectMode.CLOUDFLARE -> {
+            val typed = cloudflareHost.trim()
+            when {
+                typed.isNotEmpty() -> PrimaryAction(stringResource(Res.string.connect_button), true) {
+                    recordAttempt { controller.connectCloudflare(cloudflareHost) }
+                }
+                paired.isNotEmpty() -> PrimaryAction(stringResource(Res.string.connect_button), true) {
+                    recordAttempt { controller.connectTo(paired.first()) }
+                }
+                else -> PrimaryAction(stringResource(Res.string.connect_button), false) {}
+            }
+        }
         relayMode -> {
             val target = paired.firstOrNull()
             if (target != null) {

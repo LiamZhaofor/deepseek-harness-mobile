@@ -293,6 +293,11 @@
     <string name="connect_auto_title">自动连接</string>
     <string name="connect_button">连接</string>
     <string name="connect_checking">正在检查…</string>
+    <string name="connect_cloudflare_host_explainer">隧道发布 harness 所用的公网主机名。默认走 HTTPS 443 端口，需要其他端口时在主机名后加上。</string>
+    <string name="connect_cloudflare_host_hint">dsh.example.com</string>
+    <string name="connect_cloudflare_host_label">隧道主机名</string>
+    <string name="connect_cloudflare_host_title">隧道主机名</string>
+    <string name="connect_cloudflare_notice">经 Cloudflare Tunnel 走 HTTPS。请求到达 harness 之前，Cloudflare Access 会先验证你的身份。</string>
     <string name="connect_connecting_to">正在连接到 %1$s</string>
     <string name="connect_discovered_hint">还没有找到 harness。请确认 harness 正在运行，并且手机和它连的是同一个 Wi-Fi。</string>
     <string name="connect_fail_certificate">%1$s 出示的密钥与本设备配对时保存的不一致。中继在更换网络后重新生成证书时会出现这种情况，但另一台机器冒充应答时看起来也一模一样。只有在你预料到会这样时，才重新配对。</string>
@@ -320,6 +325,7 @@
     <string name="connect_harness_actions">Harness 操作</string>
     <string name="connect_harness_home">主目录 %1$s</string>
     <string name="connect_hero_subtitle">在手机上显示电脑上运行的 harness。</string>
+    <string name="connect_hero_subtitle_cloudflare">连接通过 Cloudflare Tunnel 发布的 harness。</string>
     <string name="connect_hero_subtitle_phone">使用在这台手机上运行的 harness。</string>
     <string name="connect_hero_subtitle_relay">随时随地连接你电脑上的 harness。</string>
     <string name="connect_host_hint">192.168.1.20</string>
@@ -336,6 +342,7 @@
     <string name="connect_lost_tag">正在重连</string>
     <string name="connect_manual_paste_hint">粘贴 dsh web 打印的链接（含令牌），即可同时完成登录。</string>
     <string name="connect_manual_title">手动连接</string>
+    <string name="connect_mode_cloudflare">Cloudflare</string>
     <string name="connect_mode_lan">局域网</string>
     <string name="connect_mode_loopback">本机</string>
     <string name="connect_mode_relay">中继</string>

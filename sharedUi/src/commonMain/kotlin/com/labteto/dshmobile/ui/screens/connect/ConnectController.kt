@@ -322,6 +322,8 @@ class ConnectController(
                 }
             }
         }
+        // A harness behind Cloudflare is not on this network: there is nothing to discover.
+        if (mode == ConnectMode.CLOUDFLARE) return
         if (relayMode) {
             // 2r. A relay this device has already paired with, found by its advertisement. There is
             //     deliberately no sweep here and no "first relay wins": an unpaired relay cannot be
@@ -626,7 +628,7 @@ class ConnectController(
      */
     fun scan() {
         if (scanJob?.isActive == true) return
-        if (_state.value.mode == ConnectMode.LOOPBACK) return
+        if (_state.value.mode == ConnectMode.LOOPBACK || _state.value.mode == ConnectMode.CLOUDFLARE) return
         _state.update {
             it.copy(scanning = true, scanProgress = null, failure = null, discovered = emptyList())
         }
@@ -682,29 +684,43 @@ class ConnectController(
         scanJob = null
     }
 
-    fun connectManual(host: String, port: String) {
+    /**
+     * Connect to a harness behind Cloudflare Tunnel and Access, from the Cloudflare tab: [host] is the
+     * public hostname (or its `https://` URL). Always HTTPS, on 443 unless a port is typed, since that
+     * is all Cloudflare's edge serves; no subnet check, since the point is reaching it from anywhere.
+     * The Access credential is the platform's business, attached to every request by hostname.
+     */
+    fun connectCloudflare(host: String) = connectTyped(host, port = "443", cloudflare = true)
+
+    fun connectManual(host: String, port: String) = connectTyped(host, port, cloudflare = false)
+
+    private fun connectTyped(host: String, port: String, cloudflare: Boolean) {
         // The field takes what people actually have — a pasted URL as readily as a bare address,
         // and the whole `dsh web: http://…?token=…` line the harness prints as readily as either.
         // A port named inside it was typed as part of this address, so it outranks the port field,
-        // which may still hold the default from a different harness.
+        // which may still hold the default from a different harness. Not in the Cloudflare tab:
+        // there the line's address is the server's own loopback, which this phone cannot reach.
         val launchLine = com.labteto.dshmobile.core.wire.HarnessLaunchLine.parse(host)
-        val address = launchLine?.baseUrl ?: host
+        val address = if (cloudflare) host.substringBefore('?') else launchLine?.baseUrl ?: host
         // A token pasted with the address is the sign-in the harness is about to ask for. Spending
         // it straight away turns "connect, get refused, find the token again, paste it into a
         // dialog" into one step.
         val pastedToken = launchLine?.token
             ?: host.takeIf { "token=" in it }?.let { com.labteto.dshmobile.core.wire.HarnessSession.tokenFrom(it) }
         val input = parseHostInput(address)
-        val portInt = input?.port ?: when (input?.useTls) { true -> 443; false -> 80; null -> port.trim().toIntOrNull() }
+        val portInt = input?.port ?: when {
+            cloudflare -> 443
+            else -> when (input?.useTls) { true -> 443; false -> 80; null -> port.trim().toIntOrNull() }
+        }
         if (input == null || portInt == null || portInt !in 1..65535) {
             fail(ConnectFailure.InvalidInput, attempted = null)
             return
         }
         // An explicit scheme decides; otherwise port 443 means a TLS reverse proxy — the harness
         // itself never serves there, and plaintext to a TLS port yields an answer no one can read.
-        val useTls = input.useTls ?: (portInt == 443)
+        val useTls = cloudflare || (input.useTls ?: (portInt == 443))
         val authority = com.labteto.dshmobile.connection.endpointKey(input.host, portInt, useTls, input.basePath)
-        val isLoopback = loopbackIsThisPhone && (input.host == LOOPBACK || input.host == "localhost")
+        val isLoopback = !cloudflare && loopbackIsThisPhone && (input.host == LOOPBACK || input.host == "localhost")
 
         localStage = ConnectStage.Validating
         _state.update { it.copy(stage = ConnectStage.Validating, failure = null, attempted = authority, attempts = 0) }
@@ -725,7 +741,7 @@ class ConnectController(
             // than relying on being on the same wire, and reaching one through a forwarded port or a
             // VPN is the reason the relay exists — so for those the guard would be refusing the
             // supported case with a confident, wrong explanation.
-            if (!isLoopback && paired == null && input.useTls == null && !network.isOnLocalSubnet(input.host)) {
+            if (!cloudflare && !isLoopback && paired == null && input.useTls == null && !network.isOnLocalSubnet(input.host)) {
                 fail(ConnectFailure.DifferentSubnet(network.localSubnetLabel()), authority)
                 return@start
             }
@@ -748,7 +764,8 @@ class ConnectController(
                 // authority so a first-time host can exchange its launch token from the dialog.
                 if (outcome is ProbeOutcome.Unauthenticated && paired == null) {
                     val target = store.rememberHost(name = input.host, host = input.host,
-                        port = portInt, isLoopback = isLoopback, useTls = useTls, basePath = input.basePath)
+                        port = portInt, isLoopback = isLoopback, useTls = useTls, basePath = input.basePath,
+                        cloudflareAccess = cloudflare)
                     ensureActive()
                     _state.update { it.copy(remembered = it.remembered.filterNot { h -> h.id == target.id } + target) }
                     followLoopback(isLoopback, portInt)
@@ -780,6 +797,7 @@ class ConnectController(
                 useTls = useTls,
                 description = outcome.description,
                 basePath = input.basePath,
+                cloudflareAccess = cloudflare,
             )
             ensureActive()
             followLoopback(isLoopback, portInt)

@@ -140,31 +140,36 @@ it sees a credential it accepts, so the app has to carry one. What has to be tru
    dsh web --trusted-host dsh.example.com
    ```
 
-3. **The app has a credential for the hostname.** In the app, open
-   Settings → Connection → Cloudflare Access → Add hostname, and give it one of:
+3. **The app has a credential for the hostname.** On the Connect screen, pick
+   the *Cloudflare* tab (beside *This phone*, *Local network* and *Relay*) and
+   enter `dsh.example.com`. The card below the field gives it one of:
 
-   - **A service token** (recommended). Create one in Zero Trust under
-     Access → Service credentials, then add a policy to the application with the
-     **Service Auth** action that includes that token. Enter its Client ID and
-     Client Secret. It works until the duration you chose when creating it.
-   - **A sign-in.** *Save and sign in* opens the Access login page inside the
-     app and keeps the `CF_Authorization` token it gets. It lasts the
-     application's session duration; sign in again when the app says it has
-     expired. Some identity providers, Google among them, refuse to sign in
-     inside an app: use the One-time PIN method, or paste the token that
-     `cloudflared access token -app=https://dsh.example.com` prints (after
-     `cloudflared access login https://dsh.example.com`). Leave the
-     application's *binding cookie* setting off for this method, since the app
-     sends the token without the browser cookie it would be bound to.
+   - **A sign-in in your browser.** *Sign in with browser* opens the Access
+     login page in the phone's own browser, the same flow
+     `cloudflared access login` runs on a computer, so Google and every other
+     identity provider work. Once you are through, Cloudflare hands the
+     application token to the app (sealed to a key made for that one sign-in)
+     and the card says until when it is valid. Sign in again when it expires.
+     Leave the application's *binding cookie* setting off for this method,
+     since the app sends the token without the browser cookie it would be
+     bound to.
+   - **A service token** (no expiry, good for unattended use). Create one in
+     Zero Trust under Access → Service credentials, then add a policy to the
+     application with the **Service Auth** action that includes that token.
+     Tap *Service token* and enter its Client ID and Client Secret.
 
-   A `*.example.com` entry covers every subdomain, with a service token only.
+   Settings → Connection → Cloudflare Access lists every saved hostname and
+   does the same, and also takes a `*.example.com` entry, which covers every
+   subdomain with a service token only, or a token pasted from
+   `cloudflared access token -app=https://dsh.example.com`.
 
-4. **Connect as usual.** Choose *Local network* and enter
-   `https://dsh.example.com`. Access sits in front of the harness, not in
-   place of its own sign-in, so the app then asks once for the launch token,
-   as it does on a local network: paste the link `dsh web` prints, or just its
-   `token=` value. (Typing that link into the host field instead would point
-   the app at the server's loopback address, which the phone cannot reach.)
+4. **Connect.** Still on the *Cloudflare* tab, tap *Connect*. The app always
+   uses HTTPS there, on port 443 unless you type another. Access sits in front
+   of the harness, not in place of its own sign-in, so the app then asks once
+   for the launch token, as it does on a local network: paste the link
+   `dsh web` prints, or just its `token=` value. (Typing that link into the
+   host field instead would point the app at the server's loopback address,
+   which the phone cannot reach.)
 
 The credentials are encrypted with an Android Keystore key, as relay pairings
 are, and the app sends them only to the hostname they were saved for, even when

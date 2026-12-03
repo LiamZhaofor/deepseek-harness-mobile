@@ -37,6 +37,8 @@ import com.labteto.dshmobile.ui.theme.DsSpacing
  *    pages, and the Termux card ([ThisPhoneCard]), which runs the harness through Termux. Where the
  *    built-in harness cannot run, the Termux card is all there is, exactly as before; where it can,
  *    Termux is the second way, behind "Use Termux instead".
+ *  - The Cloudflare tab's card ([CloudflareConnectCard]): the Access credential for the typed
+ *    hostname and the sign-in in the phone's browser.
  *
  * Android offers everything ([ConnectFeatures.All]).
  */
@@ -139,6 +141,7 @@ fun ConnectScreen(
             }
         },
         onBuiltInAction = { action -> builtInAction(action) { it() } },
+        cloudflareCard = { host -> CloudflareConnectCard(host) },
     )
 
     if (setupOpen && state.builtIn.supported) {
