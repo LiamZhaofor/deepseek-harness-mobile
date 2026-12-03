@@ -132,6 +132,9 @@ object TransportFailures {
         413 -> TransportFailure.TOO_LARGE
         429 -> TransportFailure.RATE_LIMITED
         502 -> TransportFailure.UPSTREAM_DOWN
+        // Cloudflare Access in front of a real harness: the address is right, so it must not read
+        // as NOT_A_HARNESS. OTHER shows the carrier's own wording, which says what to do.
+        CLOUDFLARE_ACCESS_STATUS -> TransportFailure.OTHER
         0 -> classify(e.cause)
         // A 5xx or a stray 200-shaped answer from something that is not the harness.
         else -> TransportFailure.NOT_A_HARNESS

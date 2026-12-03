@@ -157,6 +157,8 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     // Saveable for the same reason. Offered only while the harness has the dsh-ui-sync companion.
     var addonsOpen by rememberSaveable { mutableStateOf(false) }
     val uiAddonsAvailable by store.uiAddonsAvailable.collectAsStateWithLifecycle()
+    // Saveable for the same reason as the pages above.
+    var cloudflareAccessOpen by rememberSaveable { mutableStateOf(false) }
     // Settings and the archive are two different jobs: one is configuration, the other is a list to
     // search and restore from. A tab each keeps the settings reachable without scrolling past a
     // list that can be long, and the archive gets the whole height to be scrolled in.
@@ -310,6 +312,9 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                         stringResource(R.string.connect_auto_loopback),
                         settings.autoConnectLoopback,
                     ) { viewModel.set { it.copy(autoConnectLoopback = !it.autoConnectLoopback) } }
+                    // Offered whether or not anything is connected: a harness behind Access cannot be
+                    // reached until its credentials are saved here.
+                    CloudflareAccessRow(onOpen = { cloudflareAccessOpen = true })
                 }
 
                 // What the connected harness answers with, in any connection mode: its providers
@@ -574,6 +579,10 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
 
     if (addonsOpen) {
         com.labteto.dshmobile.ui.screens.addons.UiAddonsScreen(settings, onClose = { addonsOpen = false })
+    }
+
+    if (cloudflareAccessOpen) {
+        CloudflareAccessScreen(onClose = { cloudflareAccessOpen = false })
     }
 
     if (showDisconnectDialog) {

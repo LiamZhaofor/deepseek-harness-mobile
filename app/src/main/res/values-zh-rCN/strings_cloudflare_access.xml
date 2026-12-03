@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_access_title">Cloudflare Access</string>
+    <string name="cf_access_entry_summary">连接通过 Cloudflare Tunnel 发布的 harness</string>
+    <string name="cf_access_intro">用于部署在 Cloudflare Access 之后的 harness。应用向该主机名发出的每个请求（包括实时连接）都会带上这些凭据。</string>
+    <string name="cf_access_empty">还没有主机名。</string>
+    <string name="cf_access_add">添加主机名</string>
+    <string name="cf_access_edit">编辑</string>
+    <string name="cf_access_remove">移除</string>
+    <string name="cf_access_sign_in">登录</string>
+    <string name="cf_access_sign_in_again">重新登录</string>
+    <string name="cf_access_method_service_token">服务令牌 %1$s</string>
+    <string name="cf_access_method_app_token">已登录，有效期至 %1$s</string>
+    <string name="cf_access_method_app_token_no_expiry">已使用应用令牌登录</string>
+    <string name="cf_access_method_app_token_expired">登录已于 %1$s 过期，请重新登录。</string>
+    <string name="cf_access_editor_title_edit">编辑 %1$s</string>
+    <string name="cf_access_field_host">主机名</string>
+    <string name="cf_access_field_host_hint">dsh.example.com 或 *.example.com</string>
+    <string name="cf_access_host_invalid">请输入主机名，例如 dsh.example.com。</string>
+    <string name="cf_access_section_service_token">服务令牌（推荐）</string>
+    <string name="cf_access_service_token_hint">在 Zero Trust 的 Access › Service credentials 中创建。应用需要一条动作为 Service Auth 且包含此令牌的策略。除非设置了有效期，令牌不会过期。</string>
+    <string name="cf_access_field_client_id">Client ID</string>
+    <string name="cf_access_field_client_secret">Client Secret</string>
+    <string name="cf_access_service_token_incomplete">服务令牌需要同时填写 Client ID 和 Client Secret。</string>
+    <string name="cf_access_section_app_token">或者登录</string>
+    <string name="cf_access_app_token_hint">“保存并登录”会在应用内打开身份提供商的登录页。也可以粘贴 cloudflared access token -app=https://你的主机名 输出的令牌。两种方式的有效期都等于该应用的会话时长。</string>
+    <string name="cf_access_field_app_token">应用令牌</string>
+    <string name="cf_access_show">显示</string>
+    <string name="cf_access_hide">隐藏</string>
+    <string name="cf_access_save">保存</string>
+    <string name="cf_access_save_and_sign_in">保存并登录</string>
+    <string name="cf_access_nothing_entered">请填写服务令牌或应用令牌，或使用“保存并登录”。</string>
+    <string name="cf_access_wildcard_no_sign_in">通配符主机名只能使用服务令牌。</string>
+    <string name="cf_access_saved">已保存</string>
+    <string name="cf_access_removed">已移除</string>
+    <string name="cf_access_signed_in">已登录 %1$s</string>
+    <string name="cf_access_signin_title">登录 Cloudflare Access</string>
+    <string name="cf_access_signin_hint">出现 harness 页面后，应用会保存登录状态并关闭此页。部分身份提供商（例如 Google）不允许在应用内登录，这种情况请改用服务令牌或一次性 PIN 登录方式。</string>
+    <string name="cf_access_remove_confirm_title">移除 %1$s？</string>
+    <string name="cf_access_remove_confirm_body">应用将不再向该主机名发送 Cloudflare Access 凭据。</string>
+    <string name="cf_access_help_title">如何连接</string>
+    <string name="cf_access_help_body">保存后照常连接：选择“局域网”，输入 https://你的主机名。harness 自身也需要信任该公网主机名（trusted-host 设置）。之后和局域网连接一样，首次会要求输入启动令牌：粘贴 harness 打印的链接，或只粘贴其中的令牌即可。</string>
+</resources>

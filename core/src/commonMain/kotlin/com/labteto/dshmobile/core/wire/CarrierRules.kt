@@ -54,6 +54,17 @@ internal fun isMultipartContentType(contentType: String?): Boolean =
     contentType?.trimStart()?.startsWith("multipart/", ignoreCase = true) == true
 
 /**
+ * The status a carrier reports for a request that Cloudflare Access turned away.
+ *
+ * Access answers an unauthenticated request with a redirect to its own sign-in page, which an HTTP
+ * client follows to a `200` HTML page: read as-is, that is "not a harness", and the user goes off to
+ * re-check an address that was right. 511 (Network Authentication Required) is never sent by the
+ * harness or a relay, so it can stand for exactly this one fact, and the connect screen shows the
+ * wording [carrierMessage] gives it instead of a wrong verdict.
+ */
+const val CLOUDFLARE_ACCESS_STATUS: Int = 511
+
+/**
  * Carrier-layer failure text; 403 names the trust fence because that is the usual cause.
  *
  * Shared so the WebSocket path can wrap a failed upgrade in the same shape as a failed POST — a
@@ -74,6 +85,11 @@ internal fun carrierMessage(status: Int, body: String? = null): String = when (s
     429 -> "rate limited before the harness (HTTP 429)"
     // A relay or reverse proxy answered and the harness behind it did not.
     502 -> "nothing answered behind the relay (HTTP 502)"
+    // Not something the harness ever says: the Android carrier answers it for a request Cloudflare
+    // Access sent to its sign-in page instead of passing it through (see CLOUDFLARE_ACCESS_STATUS).
+    CLOUDFLARE_ACCESS_STATUS ->
+        "Cloudflare Access did not let the request through: add a service token or sign in " +
+            "under Settings > Cloudflare Access (HTTP $CLOUDFLARE_ACCESS_STATUS)"
     // A relay in front of the harness runs its own fence, and when it refuses, the harness never
     // sees the request at all — so naming the harness sends people to debug the wrong machine.
     // The relay says why in the body; when it does, that reason is the message. Otherwise the

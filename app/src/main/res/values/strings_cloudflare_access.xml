@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloudflare Access (Settings, Connection). Translated into Chinese so far; the other languages
+     fall back to English until they are translated, hence the MissingTranslation exemption. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="cf_access_title">Cloudflare Access</string>
+    <string name="cf_access_entry_summary">Reach a harness published through a Cloudflare Tunnel</string>
+    <string name="cf_access_intro">For a harness behind Cloudflare Access. The app sends these credentials with every request to the hostname, the live connection included.</string>
+    <string name="cf_access_empty">No hostnames yet.</string>
+    <string name="cf_access_add">Add hostname</string>
+    <string name="cf_access_edit">Edit</string>
+    <string name="cf_access_remove">Remove</string>
+    <string name="cf_access_sign_in">Sign in</string>
+    <string name="cf_access_sign_in_again">Sign in again</string>
+    <string name="cf_access_method_service_token">Service token %1$s</string>
+    <string name="cf_access_method_app_token">Signed in, valid until %1$s</string>
+    <string name="cf_access_method_app_token_no_expiry">Signed in with an application token</string>
+    <string name="cf_access_method_app_token_expired">Sign-in expired on %1$s. Sign in again.</string>
+    <string name="cf_access_editor_title_edit">Edit %1$s</string>
+    <string name="cf_access_field_host">Hostname</string>
+    <string name="cf_access_field_host_hint">dsh.example.com or *.example.com</string>
+    <string name="cf_access_host_invalid">Enter a hostname such as dsh.example.com.</string>
+    <string name="cf_access_section_service_token">Service token (recommended)</string>
+    <string name="cf_access_service_token_hint">Create one in Zero Trust under Access, Service credentials. The application needs a policy with the Service Auth action that includes this token. It does not expire unless you set a duration.</string>
+    <string name="cf_access_field_client_id">Client ID</string>
+    <string name="cf_access_field_client_secret">Client Secret</string>
+    <string name="cf_access_service_token_incomplete">A service token needs both the Client ID and the Client Secret.</string>
+    <string name="cf_access_section_app_token">Or sign in</string>
+    <string name="cf_access_app_token_hint">Save and sign in opens your identity provider\'s sign-in page inside the app. You can also paste the token that cloudflared access token -app=https://your-hostname prints. Either one lasts as long as the application\'s session duration.</string>
+    <string name="cf_access_field_app_token">Application token</string>
+    <string name="cf_access_show">Show</string>
+    <string name="cf_access_hide">Hide</string>
+    <string name="cf_access_save">Save</string>
+    <string name="cf_access_save_and_sign_in">Save and sign in</string>
+    <string name="cf_access_nothing_entered">Enter a service token or an application token, or use Save and sign in.</string>
+    <string name="cf_access_wildcard_no_sign_in">A wildcard hostname can only use a service token.</string>
+    <string name="cf_access_saved">Saved</string>
+    <string name="cf_access_removed">Removed</string>
+    <string name="cf_access_signed_in">Signed in to %1$s</string>
+    <string name="cf_access_signin_title">Sign in to Cloudflare Access</string>
+    <string name="cf_access_signin_hint">When the harness page appears, the app keeps the sign-in and closes this page. Some identity providers, Google among them, refuse to sign in inside an app: use a service token or the One-time PIN method for those.</string>
+    <string name="cf_access_remove_confirm_title">Remove %1$s?</string>
+    <string name="cf_access_remove_confirm_body">The app stops sending Cloudflare Access credentials to this hostname.</string>
+    <string name="cf_access_help_title">Connecting</string>
+    <string name="cf_access_help_body">After saving, connect as usual: choose Local network and enter https://your-hostname. The harness must also trust the public hostname (its trusted-host setting). It then asks once for its launch token, as it does on a local network: paste the link the harness prints, or just its token.</string>
+</resources>

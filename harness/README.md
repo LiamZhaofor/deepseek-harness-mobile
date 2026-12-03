@@ -122,6 +122,56 @@ or Traefik, for setups like
    the host field (`https://agent.home:8443`) wins over the port field, so
    pasting the proxy's URL as-is works.
 
+## Behind Cloudflare Tunnel and Cloudflare Access
+
+For a harness on a public server, published with a Cloudflare Tunnel and
+protected by a Cloudflare Access application. Access stops every request until
+it sees a credential it accepts, so the app has to carry one. What has to be true:
+
+1. **The tunnel forwards the public hostname to the harness.** Point the
+   tunnel's public hostname (say `dsh.example.com`) at `http://localhost:3080`.
+   The harness can stay bound to loopback: the tunnel connects from the same
+   machine. WebSockets must be on for the zone (they are by default).
+
+2. **The harness trusts the public hostname.** The tunnel forwards the `Host`
+   the app sent, unless it rewrites it with `httpHostHeader`, so:
+
+   ```sh
+   dsh web --trusted-host dsh.example.com
+   ```
+
+3. **The app has a credential for the hostname.** In the app, open
+   Settings → Connection → Cloudflare Access → Add hostname, and give it one of:
+
+   - **A service token** (recommended). Create one in Zero Trust under
+     Access → Service credentials, then add a policy to the application with the
+     **Service Auth** action that includes that token. Enter its Client ID and
+     Client Secret. It works until the duration you chose when creating it.
+   - **A sign-in.** *Save and sign in* opens the Access login page inside the
+     app and keeps the `CF_Authorization` token it gets. It lasts the
+     application's session duration; sign in again when the app says it has
+     expired. Some identity providers, Google among them, refuse to sign in
+     inside an app: use the One-time PIN method, or paste the token that
+     `cloudflared access token -app=https://dsh.example.com` prints (after
+     `cloudflared access login https://dsh.example.com`). Leave the
+     application's *binding cookie* setting off for this method, since the app
+     sends the token without the browser cookie it would be bound to.
+
+   A `*.example.com` entry covers every subdomain, with a service token only.
+
+4. **Connect as usual.** Choose *Local network* and enter
+   `https://dsh.example.com`. Access sits in front of the harness, not in
+   place of its own sign-in, so the app then asks once for the launch token,
+   as it does on a local network: paste the link `dsh web` prints, or just its
+   `token=` value. (Typing that link into the host field instead would point
+   the app at the server's loopback address, which the phone cannot reach.)
+
+The credentials are encrypted with an Android Keystore key, as relay pairings
+are, and the app sends them only to the hostname they were saved for, even when
+a redirect points somewhere else. The in-app Browser tab only gets through
+Access with the sign-in method: it is a web view and does not send the service
+token headers.
+
 ## Troubleshooting
 
 The app names the failure it hit; find that heading below. Everything here is run on the
@@ -161,6 +211,13 @@ If you changed the port, make sure the app's Port field matches.
 
 The trust fence only auto-trusts the IP literals it derives from the bind host. Connect using the
 IP address rather than a hostname, or start the harness with `dsh web --trusted-host myhost.local`.
+
+### "Cloudflare Access did not let the request through"
+
+Cloudflare Access answered instead of the harness, redirecting to its sign-in page. Either no
+credential is saved for this exact hostname (Settings → Connection → Cloudflare Access), the
+service token is not included in a policy with the **Service Auth** action, or the sign-in has
+expired. Each saved hostname shows when its sign-in runs out.
 
 ### "Not on this phone's network"
 

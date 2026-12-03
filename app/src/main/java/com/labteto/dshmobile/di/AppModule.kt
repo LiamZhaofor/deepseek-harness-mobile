@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.labteto.dshmobile.connection.CloudflareAccessInterceptor
+import com.labteto.dshmobile.connection.CloudflareAccessRedirectGuard
+import com.labteto.dshmobile.connection.CloudflareAccessStore
 import com.labteto.dshmobile.connection.ConnectionManager
 import com.labteto.dshmobile.connection.HostsStore
 import com.labteto.dshmobile.core.wire.WireJson
@@ -29,13 +32,20 @@ object AppModule {
     @Singleton
     fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> = context.appDataStore
 
+    /**
+     * The shared client. Cloudflare Access is handled here, once, for every client derived from it
+     * (see [CloudflareAccessInterceptor]); a credential saved in [CloudflareAccessStore] applies to the
+     * next request with nothing rebuilt.
+     */
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
+    fun provideOkHttpClient(cloudflareAccess: CloudflareAccessStore): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .pingInterval(20, TimeUnit.SECONDS)
+        .addInterceptor(CloudflareAccessInterceptor(cloudflareAccess::credentialFor))
+        .addNetworkInterceptor(CloudflareAccessRedirectGuard(cloudflareAccess::credentialFor))
         .build()
 
     @Provides
