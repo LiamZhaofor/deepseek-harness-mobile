@@ -39,18 +39,34 @@ data class CloudflareAccessCredential(
     val clientSecret: String = "",
     /** An application token (the `CF_Authorization` value), from a sign-in or `cloudflared`. */
     val appToken: String = "",
+    /**
+     * The team's own session from the same browser sign-in: the `CF_Authorization` cookie of
+     * `<team>.cloudflareaccess.com`. Kept only to fetch the next [appToken] when this one runs out,
+     * without the browser (see [CloudflareAccessRenewal]); it goes to Access's login page and nowhere else.
+     */
+    val orgToken: String = "",
 ) {
     val hasServiceToken: Boolean get() = clientId.isNotBlank() && clientSecret.isNotBlank()
     val hasAppToken: Boolean get() = appToken.isNotBlank()
+    val hasOrgToken: Boolean get() = orgToken.isNotBlank()
+
+    /** An org token alone gets no request through, so it does not count. */
     val isEmpty: Boolean get() = !hasServiceToken && !hasAppToken
 
     /** When [appToken] stops being accepted, in epoch millis; null when there is none or it does not say. */
     val appTokenExpiresAt: Long? get() = if (hasAppToken) CloudflareAccess.tokenExpiry(appToken) else null
 
+    /** Until when [appToken] can be renewed without the browser, in epoch millis; null when it cannot be or that is not said. */
+    val orgTokenExpiresAt: Long? get() = if (hasAppToken && hasOrgToken) CloudflareAccess.tokenExpiry(orgToken) else null
+
+    /** Whether [appToken] has run out, or is about to, and there is an [orgToken] to fetch the next one with. */
+    fun needsRenewal(nowMs: Long): Boolean =
+        hasAppToken && hasOrgToken && CloudflareAccess.isExpired(appToken, nowMs, CloudflareAccess.RENEW_AHEAD_MS)
+
     /** Never prints the secrets: this type ends up in logs by accident sooner or later. */
     override fun toString(): String =
         "CloudflareAccessCredential(clientId=${clientId.take(8)}…, secret=${if (clientSecret.isBlank()) "none" else "set"}, " +
-            "appToken=${if (appToken.isBlank()) "none" else "set"})"
+            "appToken=${if (appToken.isBlank()) "none" else "set"}, orgToken=${if (orgToken.isBlank()) "none" else "set"})"
 }
 
 /** The rules for attaching a [CloudflareAccessCredential] to a request and spotting Access saying no. */
@@ -63,6 +79,9 @@ object CloudflareAccess {
 
     /** The cookie Access sets on the application's own domain after a sign-in. */
     const val COOKIE_NAME: String = "CF_Authorization"
+
+    /** How long before its expiry an application token is renewed, so it never goes out on its last second. */
+    const val RENEW_AHEAD_MS: Long = 60_000
 
     /** Where every Access sign-in page lives: `<team>.cloudflareaccess.com`. */
     private const val ACCESS_DOMAIN: String = "cloudflareaccess.com"
@@ -179,10 +198,14 @@ object CloudflareAccess {
         return false
     }
 
-    private fun isAccessUrl(host: String, path: String): Boolean {
+    /** Whether [host] is one of Access's own: `<team>.cloudflareaccess.com`, the FedRAMP `.fed.` ones included. */
+    fun isAccessDomain(host: String): Boolean {
         val name = host.lowercase(Locale.ROOT)
-        return name == ACCESS_DOMAIN || name.endsWith(".$ACCESS_DOMAIN") || path.startsWith(ACCESS_PATH + "login")
+        return name == ACCESS_DOMAIN || name.endsWith(".$ACCESS_DOMAIN")
     }
+
+    private fun isAccessUrl(host: String, path: String): Boolean =
+        isAccessDomain(host) || path.startsWith(ACCESS_PATH + "login")
 
     /**
      * The answer a carrier gets instead of Access's sign-in page: [CLOUDFLARE_ACCESS_STATUS], which the

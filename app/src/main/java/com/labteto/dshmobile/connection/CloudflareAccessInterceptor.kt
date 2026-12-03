@@ -1,6 +1,8 @@
 package com.labteto.dshmobile.connection
 
+import com.labteto.dshmobile.core.wire.CLOUDFLARE_ACCESS_STATUS
 import okhttp3.Interceptor
+import okhttp3.Request
 import okhttp3.Response
 
 /**
@@ -20,13 +22,36 @@ import okhttp3.Response
  *
  * Hosts with no saved credential pass through untouched apart from that check, which is what tells
  * a user who has not set anything up yet why a correct address will not connect.
+ *
+ * A browser sign-in is kept going here too, with [renew] ([CloudflareAccessRenewal]): an application
+ * token that has run out is renewed before the request goes out, and one Access turns away anyway
+ * (revoked, or the phone's clock is off) gets one renewal and one retry. Here rather than in the
+ * connection loop, so the probes, downloads and the mux upgrade are all covered.
  */
 class CloudflareAccessInterceptor(
     private val credentialFor: (host: String) -> CloudflareAccessCredential?,
+    private val renew: ((host: String, stale: CloudflareAccessCredential) -> CloudflareAccessCredential?)? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
-        val credential = credentialFor(original.url.host)
+        val host = original.url.host
+        val saved = credentialFor(host)
+        val renew = renew ?: return send(chain, original, saved)
+        val ahead = if (saved != null && saved.needsRenewal(clock())) renew(host, saved) else null
+        val credential = ahead ?: saved
+        val response = send(chain, original, credential)
+        if (response.code != CLOUDFLARE_ACCESS_STATUS || ahead != null || credential == null || !credential.hasOrgToken) {
+            return response
+        }
+        // A body that can be sent only once cannot be sent again.
+        if (original.body?.isOneShot() == true) return response
+        val fresh = renew(host, credential) ?: return response
+        response.close()
+        return send(chain, original, fresh)
+    }
+
+    private fun send(chain: Interceptor.Chain, original: Request, credential: CloudflareAccessCredential?): Response {
         val request = if (credential != null) CloudflareAccess.authorize(original, credential) else original
         return CloudflareAccess.replaceChallenge(original, chain.proceed(request))
     }

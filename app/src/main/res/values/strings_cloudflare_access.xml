@@ -15,6 +15,8 @@
     <string name="cf_access_method_app_token">Signed in, valid until %1$s</string>
     <string name="cf_access_method_app_token_no_expiry">Signed in with an application token</string>
     <string name="cf_access_method_app_token_expired">Sign-in expired on %1$s. Sign in again.</string>
+    <string name="cf_access_method_app_token_renewing">Sign-in expired on %1$s. It renews by itself on the next connection.</string>
+    <string name="cf_access_method_renews_until">Renews by itself until %1$s, then sign in again.</string>
     <string name="cf_access_editor_title_edit">Edit %1$s</string>
     <string name="cf_access_field_host">Hostname</string>
     <string name="cf_access_field_host_hint">dsh.example.com or *.example.com</string>
@@ -25,7 +27,7 @@
     <string name="cf_access_field_client_secret">Client Secret</string>
     <string name="cf_access_service_token_incomplete">A service token needs both the Client ID and the Client Secret.</string>
     <string name="cf_access_section_app_token">Or sign in</string>
-    <string name="cf_access_app_token_hint">Save and sign in opens the sign-in page in your phone\'s browser, so Google and any other identity provider work. You can also paste the token that cloudflared access token -app=https://your-hostname prints. Either one lasts as long as the application\'s session duration.</string>
+    <string name="cf_access_app_token_hint">Save and sign in opens the sign-in page in your phone\'s browser, so Google and any other identity provider work. You can also paste the token that cloudflared access token -app=https://your-hostname prints. A browser sign-in renews by itself until the team\'s global session ends; a pasted token lasts as long as the application\'s session duration.</string>
     <string name="cf_access_field_app_token">Application token</string>
     <string name="cf_access_show">Show</string>
     <string name="cf_access_hide">Hide</string>

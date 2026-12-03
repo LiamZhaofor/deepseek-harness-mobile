@@ -13,6 +13,8 @@
     <string name="cf_access_method_app_token">已登录，有效期至 %1$s</string>
     <string name="cf_access_method_app_token_no_expiry">已使用应用令牌登录</string>
     <string name="cf_access_method_app_token_expired">登录已于 %1$s 过期，请重新登录。</string>
+    <string name="cf_access_method_app_token_renewing">登录已于 %1$s 过期，下次连接时会自动续期。</string>
+    <string name="cf_access_method_renews_until">%1$s 前会自动续期，之后需要重新登录。</string>
     <string name="cf_access_editor_title_edit">编辑 %1$s</string>
     <string name="cf_access_field_host">主机名</string>
     <string name="cf_access_field_host_hint">dsh.example.com 或 *.example.com</string>
@@ -23,7 +25,7 @@
     <string name="cf_access_field_client_secret">Client Secret</string>
     <string name="cf_access_service_token_incomplete">服务令牌需要同时填写 Client ID 和 Client Secret。</string>
     <string name="cf_access_section_app_token">或者登录</string>
-    <string name="cf_access_app_token_hint">“保存并登录”会在手机的浏览器中打开登录页，Google 等任何身份提供商都能使用。也可以粘贴 cloudflared access token -app=https://你的主机名 输出的令牌。两种方式的有效期都等于该应用的会话时长。</string>
+    <string name="cf_access_app_token_hint">“保存并登录”会在手机的浏览器中打开登录页，Google 等任何身份提供商都能使用。也可以粘贴 cloudflared access token -app=https://你的主机名 输出的令牌。浏览器登录会自动续期，直到团队的全局会话到期；粘贴的令牌有效期等于该应用的会话时长。</string>
     <string name="cf_access_field_app_token">应用令牌</string>
     <string name="cf_access_show">显示</string>
     <string name="cf_access_hide">隐藏</string>

@@ -6,7 +6,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.labteto.dshmobile.connection.CloudflareAccessInterceptor
 import com.labteto.dshmobile.connection.CloudflareAccessRedirectGuard
+import com.labteto.dshmobile.connection.CloudflareAccessRenewal
 import com.labteto.dshmobile.connection.CloudflareAccessStore
+import com.labteto.dshmobile.connection.CloudflareAccessWebViews
 import com.labteto.dshmobile.connection.ConnectionManager
 import com.labteto.dshmobile.connection.HostsStore
 import com.labteto.dshmobile.core.wire.WireJson
@@ -35,18 +37,31 @@ object AppModule {
     /**
      * The shared client. Cloudflare Access is handled here, once, for every client derived from it
      * (see [CloudflareAccessInterceptor]); a credential saved in [CloudflareAccessStore] applies to the
-     * next request with nothing rebuilt.
+     * next request with nothing rebuilt. A browser sign-in is renewed here as well
+     * ([CloudflareAccessRenewal]), on the same connections but without the interceptors.
      */
     @Provides
     @Singleton
-    fun provideOkHttpClient(cloudflareAccess: CloudflareAccessStore): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .pingInterval(20, TimeUnit.SECONDS)
-        .addInterceptor(CloudflareAccessInterceptor(cloudflareAccess::credentialFor))
-        .addNetworkInterceptor(CloudflareAccessRedirectGuard(cloudflareAccess::credentialFor))
-        .build()
+    fun provideOkHttpClient(cloudflareAccess: CloudflareAccessStore): OkHttpClient {
+        val base = OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .pingInterval(20, TimeUnit.SECONDS)
+            .build()
+        val renewal = CloudflareAccessRenewal(
+            client = base,
+            savedFor = cloudflareAccess::savedFor,
+            save = { host, orgToken, appToken ->
+                cloudflareAccess.saveRenewal(host, orgToken, appToken)
+                    .also { saved -> if (saved) CloudflareAccessWebViews.share(host, appToken) }
+            },
+        )
+        return base.newBuilder()
+            .addInterceptor(CloudflareAccessInterceptor(cloudflareAccess::credentialFor, renewal::renew))
+            .addNetworkInterceptor(CloudflareAccessRedirectGuard(cloudflareAccess::credentialFor))
+            .build()
+    }
 
     @Provides
     @Singleton

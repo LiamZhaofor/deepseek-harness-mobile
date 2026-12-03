@@ -71,15 +71,40 @@ class CloudflareAccessStore @Inject constructor(
         return CloudflareAccess.lookup(rules, host)
     }
 
+    /** What is saved under exactly [host], no wildcard consulted: where a browser sign-in's tokens live. */
+    fun savedFor(host: String): CloudflareAccessCredential? = (snapshot.value ?: runBlocking { ensureLoaded() })[host]
+
     /** Save [credential] for [host] (already normalized), replacing what was there. An empty one removes it. */
     suspend fun put(host: String, credential: CloudflareAccessCredential) = update { current ->
         if (credential.isEmpty) current - host else current + (host to credential)
     }
 
-    /** Replace only the application token for [host], keeping any service token beside it. */
-    suspend fun putAppToken(host: String, token: String) = update { current ->
-        val next = (current[host] ?: CloudflareAccessCredential()).copy(appToken = token.trim())
+    /**
+     * Save what a browser sign-in for [host] brought back, the application token and the org token that
+     * renews it, in place of any earlier sign-in's. A service token beside them stays.
+     */
+    suspend fun putSignIn(host: String, appToken: String, orgToken: String) = update { current ->
+        val next = (current[host] ?: CloudflareAccessCredential()).copy(appToken = appToken.trim(), orgToken = orgToken.trim())
         if (next.isEmpty) current - host else current + (host to next)
+    }
+
+    /**
+     * Put a renewed application token in place, if [host] still holds the sign-in it was renewed from
+     * (the same [orgToken]): one removed or replaced meanwhile stays as the user left it. Whether it was
+     * put. Blocking, for [CloudflareAccessRenewal] on OkHttp's threads.
+     */
+    fun saveRenewal(host: String, orgToken: String, appToken: String): Boolean = runBlocking {
+        var applied = false
+        update { current ->
+            val held = current[host]
+            if (held == null || held.orgToken != orgToken) {
+                current
+            } else {
+                applied = true
+                current + (host to held.copy(appToken = appToken.trim()))
+            }
+        }
+        applied
     }
 
     suspend fun remove(host: String) = update { it - host }

@@ -21,6 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.net.InetAddress
+import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -36,8 +38,15 @@ import java.util.concurrent.TimeUnit
 class CloudflareAccessInterceptorTest {
 
     private val server = MockWebServer()
+
+    @Volatile
     private var rules: Map<String, CloudflareAccessCredential> = emptyMap()
     private val credentialFor: (String) -> CloudflareAccessCredential? = { CloudflareAccess.lookup(rules, it) }
+
+    /** Stands in for [CloudflareAccessRenewal]: what a renewal hands back, and who asked for one. */
+    @Volatile
+    private var renewer: (String, CloudflareAccessCredential) -> CloudflareAccessCredential? = { _, _ -> null }
+    private val renewals = CopyOnWriteArrayList<String>()
 
     private val token = "eyJhbGciOiJSUzI1NiJ9.eyJleHAiOjE5MDAwMDAwMDB9.c2ln"
     private val credential = CloudflareAccessCredential(clientId = "id.access", clientSecret = "s3cret", appToken = token)
@@ -47,7 +56,12 @@ class CloudflareAccessInterceptorTest {
             .dns(object : Dns {
                 override fun lookup(hostname: String): List<InetAddress> = listOf(InetAddress.getByName("127.0.0.1"))
             })
-            .addInterceptor(CloudflareAccessInterceptor(credentialFor))
+            .addInterceptor(
+                CloudflareAccessInterceptor(credentialFor, renew = { host, stale ->
+                    renewals += host
+                    renewer(host, stale)
+                }),
+            )
             .addNetworkInterceptor(CloudflareAccessRedirectGuard(credentialFor))
             .build()
     }
@@ -175,6 +189,66 @@ class CloudflareAccessInterceptorTest {
         assertEquals("other", second.getHeader(CloudflareAccess.HEADER_CLIENT_SECRET))
         assertNull(second.getHeader(CloudflareAccess.HEADER_TOKEN))
         assertNull(second.getHeader("Cookie"))
+    }
+
+    @Test
+    fun `a sign-in past its expiry is renewed before the request goes out`() {
+        val expired = CloudflareAccessCredential(appToken = jwt(exp = 1_000_000_000), orgToken = "org")
+        val fresh = expired.copy(appToken = jwt(exp = 4_000_000_000))
+        rules = mapOf("dsh.example.test" to expired)
+        renewer = { _, _ ->
+            rules = mapOf("dsh.example.test" to fresh)
+            fresh
+        }
+        server.enqueue(MockResponse().setBody("ok"))
+
+        client.newCall(Request.Builder().url(url("dsh.example.test", "/api/x")).build()).execute().use { assertEquals(200, it.code) }
+
+        assertEquals(listOf("dsh.example.test"), renewals)
+        assertEquals(fresh.appToken, server.takeRequest(5, TimeUnit.SECONDS)!!.getHeader(CloudflareAccess.HEADER_TOKEN))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a sign-in Access turns away is renewed once and the request sent again`() = runBlocking {
+        val signedIn = CloudflareAccessCredential(appToken = jwt(exp = 4_000_000_000), orgToken = "org")
+        val fresh = signedIn.copy(appToken = jwt(exp = 4_100_000_000))
+        rules = mapOf("dsh.example.test" to signedIn)
+        renewer = { _, _ ->
+            rules = mapOf("dsh.example.test" to fresh)
+            fresh
+        }
+        server.enqueue(accessRedirect())
+        server.enqueue(MockResponse().setBody("""{"ok":true}""").setHeader("Content-Type", "application/json"))
+
+        OkHttpRpcTransport(url("dsh.example.test"), client).post("/api/session/canOpenWorkspacePath", "{}")
+
+        assertEquals(listOf("dsh.example.test"), renewals)
+        assertEquals(signedIn.appToken, server.takeRequest(5, TimeUnit.SECONDS)!!.getHeader(CloudflareAccess.HEADER_TOKEN))
+        assertEquals(fresh.appToken, server.takeRequest(5, TimeUnit.SECONDS)!!.getHeader(CloudflareAccess.HEADER_TOKEN))
+    }
+
+    @Test
+    fun `a refusal is not retried without an org token, nor when the renewal comes to nothing`() = runBlocking {
+        rules = mapOf("dsh.example.test" to CloudflareAccessCredential(appToken = jwt(exp = 4_000_000_000)))
+        server.enqueue(accessRedirect())
+        assertEquals(CLOUDFLARE_ACCESS_STATUS, statusOf { OkHttpRpcTransport(url("dsh.example.test"), client).post("/api/x", "{}") })
+        assertTrue(renewals.isEmpty())
+
+        rules = mapOf("dsh.example.test" to CloudflareAccessCredential(appToken = jwt(exp = 4_000_000_000), orgToken = "org"))
+        server.enqueue(accessRedirect())
+        assertEquals(CLOUDFLARE_ACCESS_STATUS, statusOf { OkHttpRpcTransport(url("dsh.example.test"), client).post("/api/x", "{}") })
+        assertEquals(listOf("dsh.example.test"), renewals)
+        assertEquals(2, server.requestCount)
+    }
+
+    private suspend fun statusOf(block: suspend () -> Unit): Int? =
+        (runCatching { block() }.exceptionOrNull() as? RpcTransportException)?.status
+
+    private fun jwt(exp: Long): String {
+        val encoder = Base64.getUrlEncoder().withoutPadding()
+        return encoder.encodeToString("""{"alg":"RS256"}""".toByteArray()) + "." +
+            encoder.encodeToString("""{"exp":$exp}""".toByteArray()) + ".c2ln"
     }
 
     /** What Access answers a request it will not let through: a redirect to the team's sign-in page. */

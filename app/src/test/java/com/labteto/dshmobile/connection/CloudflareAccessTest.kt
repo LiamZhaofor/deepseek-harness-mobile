@@ -173,9 +173,25 @@ class CloudflareAccessTest {
 
     @Test
     fun `the secrets never reach a log line`() {
-        val text = serviceToken.copy(appToken = appToken.appToken).toString()
+        val text = serviceToken.copy(appToken = appToken.appToken, orgToken = "org-session-secret").toString()
         assertFalse(text.contains("s3cret"))
         assertFalse(text.contains(appToken.appToken))
+        assertFalse(text.contains("org-session-secret"))
+    }
+
+    @Test
+    fun `a sign-in is renewed shortly before it runs out, and only with an org token`() {
+        val expiresAt = 1_900_000_000_000L
+        val signedIn = appToken.copy(orgToken = jwt(exp = 2_000_000_000))
+
+        assertFalse(signedIn.needsRenewal(expiresAt - CloudflareAccess.RENEW_AHEAD_MS - 1_000))
+        assertTrue(signedIn.needsRenewal(expiresAt - CloudflareAccess.RENEW_AHEAD_MS + 1_000))
+        assertTrue(signedIn.needsRenewal(expiresAt + 1_000))
+        assertFalse(appToken.needsRenewal(expiresAt + 1_000))
+        assertEquals(2_000_000_000_000L, signedIn.orgTokenExpiresAt)
+        // An org token alone gets nothing through, so it neither counts as a credential nor renews one.
+        assertTrue(CloudflareAccessCredential(orgToken = "org").isEmpty)
+        assertFalse(CloudflareAccessCredential(orgToken = "org").needsRenewal(expiresAt))
     }
 
     private fun get(url: String): Request = Request.Builder().url(url).build()

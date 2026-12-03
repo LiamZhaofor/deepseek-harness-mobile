@@ -149,7 +149,10 @@ it sees a credential it accepts, so the app has to carry one. What has to be tru
      `cloudflared access login` runs on a computer, so Google and every other
      identity provider work. Once you are through, Cloudflare hands the
      application token to the app (sealed to a key made for that one sign-in)
-     and the card says until when it is valid. Sign in again when it expires.
+     and the card says until when it is valid. Cloudflare hands over the team
+     session as well, and the app uses it to renew the application token by
+     itself, as `cloudflared` does, until the team's global session duration
+     runs out; sign in again after that.
      Leave the application's *binding cookie* setting off for this method,
      since the app sends the token without the browser cookie it would be
      bound to.

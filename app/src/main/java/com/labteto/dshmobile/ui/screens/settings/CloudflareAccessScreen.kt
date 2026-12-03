@@ -3,7 +3,6 @@ package com.labteto.dshmobile.ui.screens.settings
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.webkit.CookieManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,6 +51,7 @@ import com.labteto.dshmobile.connection.CloudflareAccess
 import com.labteto.dshmobile.connection.CloudflareAccessBrowserLogin
 import com.labteto.dshmobile.connection.CloudflareAccessCredential
 import com.labteto.dshmobile.connection.CloudflareAccessStore
+import com.labteto.dshmobile.connection.CloudflareAccessWebViews
 import com.labteto.dshmobile.connection.HostsStore
 import com.labteto.dshmobile.ui.components.DsButton
 import com.labteto.dshmobile.ui.components.DsButtonSize
@@ -150,8 +150,9 @@ class CloudflareAccessViewModel @Inject constructor(
                 signIn.value = BrowserSignIn.Waiting(host, attempt.signInUrl)
                 browserRequests.trySend(attempt.signInUrl)
                 val tokens = login.await(attempt)
-                store.putAppToken(host, tokens.appToken)
-                shareWithWebViews(host, tokens.appToken)
+                // The org token too: with it the app token is renewed when it runs out, without the browser.
+                store.putSignIn(host, tokens.appToken, tokens.orgToken)
+                CloudflareAccessWebViews.share(host, tokens.appToken)
                 BrowserSignIn.Done(host)
             } catch (e: CancellationException) {
                 throw e
@@ -179,18 +180,6 @@ class CloudflareAccessViewModel @Inject constructor(
         signInJob?.cancel()
         signInJob = null
         signIn.value = null
-    }
-
-    /**
-     * Give the in-app browser the same sign-in. It is a WebView with a cookie jar of its own, and
-     * Access reads `CF_Authorization` there. Best effort: without a WebView nothing else is lost.
-     */
-    private fun shareWithWebViews(host: String, token: String) {
-        runCatching {
-            val cookies = CookieManager.getInstance()
-            cookies.setCookie("https://$host/", "${CloudflareAccess.COOKIE_NAME}=$token; Path=/; Secure; HttpOnly")
-            cookies.flush()
-        }
     }
 
     private fun problemOf(e: Exception): BrowserSignInProblem =
@@ -395,14 +384,26 @@ internal fun CredentialLines(credential: CloudflareAccessCredential) {
         )
     }
     if (credential.hasAppToken) {
+        val now = System.currentTimeMillis()
         val expiresAt = credential.appTokenExpiresAt
-        val expired = expiresAt != null && expiresAt <= System.currentTimeMillis()
+        val expired = expiresAt != null && expiresAt <= now
+        // A browser sign-in renews itself for as long as the team session it came with lasts.
+        val renewsUntil = credential.orgTokenExpiresAt?.takeIf { it > now }
         val text = when {
             expiresAt == null -> stringResource(R.string.cf_access_method_app_token_no_expiry)
+            expired && renewsUntil != null -> stringResource(R.string.cf_access_method_app_token_renewing, formatTime(expiresAt))
             expired -> stringResource(R.string.cf_access_method_app_token_expired, formatTime(expiresAt))
             else -> stringResource(R.string.cf_access_method_app_token, formatTime(expiresAt))
         }
-        Text(text, style = DsType.caption11, color = if (expired) colors.warnLabel else colors.labelTertiary)
+        val warn = expired && renewsUntil == null
+        Text(text, style = DsType.caption11, color = if (warn) colors.warnLabel else colors.labelTertiary)
+        if (renewsUntil != null) {
+            Text(
+                stringResource(R.string.cf_access_method_renews_until, formatTime(renewsUntil)),
+                style = DsType.caption11,
+                color = colors.labelTertiary,
+            )
+        }
     }
 }
 
@@ -497,7 +498,10 @@ internal fun EditorDialog(
     val wildcard = normalized?.startsWith("*.") == true
     fun attempt(thenSignIn: Boolean) {
         val name = normalized
-        val credential = CloudflareAccessCredential(clientId.trim(), clientSecret.trim(), appToken.trim())
+        // The org token belongs to the sign-in it came with: it stays while that token does, and goes
+        // when the token is cleared or replaced by hand, so a renewal never undoes the edit.
+        val credential = existing.copy(clientId = clientId.trim(), clientSecret = clientSecret.trim(), appToken = appToken.trim())
+            .let { if (it.appToken == existing.appToken) it else it.copy(orgToken = "") }
         problem = when {
             name == null -> R.string.cf_access_host_invalid
             thenSignIn && name.startsWith("*.") -> R.string.cf_access_wildcard_no_sign_in
